@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>战术护航后台</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23111815'/%3E%3Cpath d='M32 10 50 18v13c0 12-7 19-18 23-11-4-18-11-18-23V18l18-8Z' fill='none' stroke='%2335d0a5' stroke-width='4'/%3E%3Cpath d='M32 20v24M20 32h24' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/admin/styles.css">
+  </head>
+  <body>
+    <main id="app">
+      <form class="login-panel" id="loginPanel">
+        <div class="brand">战术护航后台</div>
+        <input id="username" placeholder="管理员账号" value="admin">
+        <input id="password" placeholder="密码" type="password">
+        <button id="loginBtn" type="submit">登录</button>
+        <p class="muted">请使用已配置的后台管理员账号登录。</p>
+      </form>
+
+      <section class="shell hidden" id="shell">
+        <aside>
+          <div class="brand small">战术护航</div>
+          <button class="nav active" data-view="dashboard">数据看板</button>
+          <button class="nav" data-view="orders">订单派单</button>
+          <button class="nav" data-view="workers">打手管理</button>
+          <button class="nav" data-view="products">商品管理</button>
+          <button class="nav" data-view="finance">财务流水</button>
+          <button class="nav" data-view="logs">操作日志</button>
+          <button class="nav" data-view="admins">管理员</button>
+        </aside>
+        <section class="content">
+          <header>
+            <div>
+              <h1 id="viewTitle">数据看板</h1>
+              <p id="viewDesc">实时查看订单、派单和服务人员状态。</p>
+            </div>
+            <div class="header-actions">
+              <button id="passwordBtn" type="button">改密码</button>
+              <button id="logoutBtn" type="button">退出</button>
+              <button id="refreshBtn" type="button">刷新</button>
+            </div>
+          </header>
+
+          <div id="dashboard" class="view"></div>
+          <div id="orders" class="view hidden"></div>
+          <div id="workers" class="view hidden"></div>
+          <div id="products" class="view hidden"></div>
+          <div id="finance" class="view hidden"></div>
+          <div id="logs" class="view hidden"></div>
+          <div id="admins" class="view hidden"></div>
+        </section>
+      </section>
+
+      <section class="modal hidden" id="passwordModal">
+        <form class="modal-panel" id="passwordForm">
+          <h2>修改密码</h2>
+          <input id="currentPassword" placeholder="当前密码" type="password" autocomplete="current-password">
+          <input id="newPassword" placeholder="新密码，至少 10 位" type="password" autocomplete="new-password">
+          <input id="confirmPassword" placeholder="确认新密码" type="password" autocomplete="new-password">
+          <div class="modal-actions">
+            <button id="cancelPassword" type="button">取消</button>
+            <button type="submit">保存</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="modal hidden" id="orderModal">
+        <div class="modal-panel wide">
+          <div class="modal-head">
+            <h2 id="orderModalTitle">订单详情</h2>
+            <button id="closeOrder" type="button">关闭</button>
+          </div>
+          <div id="orderDetail"></div>
+        </div>
+      </section>
+    </main>
+    <script src="/admin/app.js"></script>
+  </body>
+</html>

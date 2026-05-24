@@ -1,0 +1,73 @@
+<view style="{{safeStyle}}" class="page worker-detail-page">
+  <view style="{{navStyle}}" class="nav">
+    <view class="nav-row">
+      <view class="nav-left">
+        <text class="back" bindtap="back">‹</text>
+        <text class="nav-title">护航详情</text>
+      </view>
+      <view class="icon-btn" bindtap="service"><image class="icon-image" src="/images/slices/icon-service.png"></image></view>
+    </view>
+  </view>
+
+  <view class="worker-hero panel">
+    <view class="worker-avatar">{{worker.avatarText}}</view>
+    <view class="worker-main">
+      <view class="worker-title-row">
+        <view class="worker-name">{{worker.codeName}}</view>
+        <view class="pill level">{{worker.level}}</view>
+        <view class="pill {{worker.status === '可接单' ? 'ready' : worker.status === '可预约' ? 'reserve' : 'busy'}}">{{worker.status}}</view>
+      </view>
+      <view class="muted">{{worker.role}}</view>
+      <view class="worker-stats">
+        <view><text>{{worker.rating}}</text><view class="muted">评分</view></view>
+        <view><text>{{worker.servedCount}}</text><view class="muted">服务单</view></view>
+        <view><text>¥{{worker.hourPrice}}</text><view class="muted">每小时</view></view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section-block panel">
+    <view class="block-title">个人介绍</view>
+    <view class="block-text">{{worker.bio}}</view>
+  </view>
+
+  <view class="section-block panel">
+    <view class="block-title">能力标签</view>
+    <view class="tag-row">
+      <text class="chip" wx:for="{{worker.tags}}" wx:key="*this">{{item}}</text>
+    </view>
+    <view class="spec-grid">
+      <view class="spec-item">
+        <view class="muted">擅长地图</view>
+        <view>{{worker.mapsText}}</view>
+      </view>
+      <view class="spec-item">
+        <view class="muted">支持平台</view>
+        <view>{{worker.platformsText}}</view>
+      </view>
+      <view class="spec-item">
+        <view class="muted">服务类型</view>
+        <view>{{worker.serviceTypesText}}</view>
+      </view>
+      <view class="spec-item">
+        <view class="muted">难度范围</view>
+        <view>{{worker.difficultiesText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section-block panel">
+    <view class="block-title">服务规则</view>
+    <view class="bullet">客户本人在线组队，不收账号密码。</view>
+    <view class="bullet">禁止外挂、脚本、宏和破坏公平竞技的服务。</view>
+    <view class="bullet">关键订单建议录像留存，售后按订单记录处理。</view>
+    <view class="notice">{{worker.selectionNotice}}</view>
+  </view>
+
+  <view class="bottom-safe"></view>
+  <view class="fixed-bar">
+    <view class="ghost-btn" bindtap="toggleFavorite">{{worker.favorite ? '取消收藏' : '收藏'}}</view>
+    <button class="ghost-btn" open-type="share">分享</button>
+    <view class="{{actionClass}}" bindtap="goCheckout">{{actionText}}</view>
+  </view>
+</view>

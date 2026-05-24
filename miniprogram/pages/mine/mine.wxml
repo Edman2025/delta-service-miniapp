@@ -1,0 +1,60 @@
+<view style="{{safeStyle}}" class="page">
+  <view style="{{navStyle}}" class="nav">
+    <view class="nav-row">
+      <view class="nav-title">我的</view>
+      <view class="icon-btn"><image class="icon-image" src="/images/slices/icon-task.png"></image></view>
+    </view>
+  </view>
+
+  <view class="user-card panel">
+    <view class="avatar">△</view>
+    <view class="user-main">
+      <view class="user-name">{{user.nickName}}</view>
+      <view class="muted">{{user.phone}}</view>
+    </view>
+    <view class="chip">编辑资料</view>
+  </view>
+
+  <view class="stats panel">
+    <view class="stat" wx:for="{{stats}}" wx:key="label">
+      <view class="stat-value">{{item.value}}</view>
+      <view class="muted">{{item.label}}</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">常用功能</view>
+    <view class="func-grid">
+      <view class="func panel" wx:for="{{functions}}" wx:key="name" data-name="{{item.name}}" bindtap="tapFunc">
+        <view class="func-icon"><image src="{{item.icon}}" mode="aspectFit"></image></view>
+        <view>{{item.name}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="safe panel">
+    <view class="safe-title">平台保障</view>
+    <view class="safe-item"><text>盾 平台保障</text><text>›</text></view>
+    <view class="safe-item"><text>退 退款规则</text><text>›</text></view>
+    <view class="safe-item"><text>! 未成年人禁止下单</text><text>›</text></view>
+  </view>
+
+  <view class="logout ghost-btn" bindtap="logout">退出登录</view>
+
+  <view wx:if="{{showBusiness}}" class="sheet-mask" bindtap="closeBusiness">
+    <view class="business-sheet" catchtap="noop">
+      <view class="sheet-head">
+        <view class="sheet-title">商务合作请添加微信</view>
+        <view class="sheet-close" bindtap="closeBusiness">×</view>
+      </view>
+      <view class="wechat-row">
+        <view class="wechat-logo">微</view>
+        <view>
+          <view class="wechat-id">MMBB9881</view>
+          <view class="muted">请备注合作事宜，便于沟通</view>
+        </view>
+        <view class="copy-btn" bindtap="copyWechat">复制</view>
+      </view>
+    </view>
+  </view>
+</view>

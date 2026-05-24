@@ -1,0 +1,153 @@
+.order-tabs {
+  white-space: nowrap;
+  margin-bottom: 22rpx;
+}
+
+.tab {
+  display: inline-flex;
+  height: 62rpx;
+  align-items: center;
+  gap: 8rpx;
+  padding: 0 22rpx;
+  margin-right: 12rpx;
+  border-radius: 8rpx;
+  color: #8e9b94;
+  background: rgba(24,33,29,.92);
+  border: 1rpx solid rgba(142,155,148,.16);
+}
+
+.tab.active {
+  color: #061410;
+  background: #35d0a5;
+  font-weight: 800;
+}
+
+.tab-count {
+  min-width: 30rpx;
+  height: 30rpx;
+  padding: 0 7rpx;
+  border-radius: 15rpx;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffddb5;
+  background: rgba(255,107,74,.22);
+  font-size: 20rpx;
+  font-weight: 800;
+}
+
+.tab.active .tab-count {
+  color: #061410;
+  background: rgba(6,20,16,.18);
+}
+
+.order-card {
+  padding: 24rpx;
+  margin-bottom: 18rpx;
+}
+
+.order-top {
+  display: flex;
+  gap: 18rpx;
+}
+
+.order-thumb {
+  width: 118rpx;
+  height: 118rpx;
+  flex: 0 0 auto;
+  border-radius: 8rpx;
+  border: 1rpx solid rgba(53,208,165,.24);
+  background:
+    radial-gradient(circle at 62% 42%, rgba(53,208,165,.2), transparent 34%),
+    linear-gradient(135deg, #1d342e, #111815);
+  color: #35d0a5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 46rpx;
+  font-weight: 900;
+  overflow: hidden;
+}
+
+.order-thumb image {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.order-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.order-head,
+.order-foot,
+.order-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 18rpx;
+}
+
+.order-name {
+  font-size: 30rpx;
+  font-weight: 800;
+  max-width: 330rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  color: #35d0a5;
+  font-size: 25rpx;
+}
+
+.order-line {
+  margin-top: 16rpx;
+  color: #c6d1cb;
+  font-size: 25rpx;
+}
+
+.order-foot {
+  margin-top: 22rpx;
+  align-items: center;
+}
+
+.btn-row {
+  display: flex;
+  gap: 10rpx;
+}
+
+.small-btn {
+  height: 52rpx;
+  padding: 0 16rpx;
+  border-radius: 6rpx;
+  display: flex;
+  align-items: center;
+  color: #061410;
+  background: #35d0a5;
+  font-size: 23rpx;
+  font-weight: 700;
+}
+
+.small-btn.ghost {
+  color: #35d0a5;
+  background: rgba(53,208,165,.1);
+  border: 1rpx solid rgba(53,208,165,.24);
+}
+
+.empty {
+  min-height: 420rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18rpx;
+  color: #8e9b94;
+}
+
+.empty-icon {
+  width: 82rpx;
+  height: 82rpx;
+}

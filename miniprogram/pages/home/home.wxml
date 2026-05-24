@@ -1,0 +1,87 @@
+<view style="{{safeStyle}}" class="page">
+  <view style="{{navStyle}}" class="nav">
+    <view class="nav-row">
+      <view class="nav-title">战术大厅</view>
+    </view>
+  </view>
+
+  <swiper class="banner-swiper" autoplay circular interval="3600" duration="450" indicator-dots indicator-color="rgba(230,238,233,.26)" indicator-active-color="#35d0a5">
+    <swiper-item wx:for="{{banners}}" wx:key="title">
+      <view class="banner panel {{item.type}}" data-type="{{item.type}}" bindtap="tapBanner">
+        <image class="banner-image" src="{{item.image}}" mode="aspectFit"></image>
+      </view>
+    </swiper-item>
+  </swiper>
+
+  <view class="search panel">
+    <image class="search-icon" src="/images/slices/icon-search.png"></image>
+    <text class="muted">搜索护航、任务、保险箱</text>
+    <view class="search-service" bindtap="goService">
+      <image src="/images/slices/icon-service.png" mode="aspectFit"></image>
+      <text>客服</text>
+    </view>
+    <button class="search-service share-button" open-type="share">分享</button>
+  </view>
+
+  <view class="quick-grid panel">
+    <view class="quick" wx:for="{{quicks}}" wx:key="name" data-type="{{item.name}}" bindtap="goCategory">
+      <view class="quick-icon"><image src="{{item.icon}}" mode="aspectFit"></image></view>
+      <view>{{item.name}}</view>
+    </view>
+  </view>
+
+  <view class="guarantee-bar panel">
+    <view class="guarantee" wx:for="{{guarantees}}" wx:key="title">
+      <view class="guarantee-icon"><image src="{{item.icon}}" mode="aspectFit"></image></view>
+      <view>
+        <view class="guarantee-title">{{item.title}}</view>
+        <view class="muted">{{item.desc}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">
+      <text>在线护航</text>
+      <text class="more" bindtap="goCategory" data-type="端游护航">查看更多 ›</text>
+    </view>
+    <view class="worker-row">
+      <view class="home-worker panel" wx:for="{{workers}}" wx:key="id" data-id="{{item.id}}" bindtap="goWorker">
+        <view class="worker-avatar">{{item.avatarText}}</view>
+        <view class="worker-name">{{item.codeName}}</view>
+        <view class="muted">{{item.level}} · {{item.status}}</view>
+        <view class="worker-tags">{{item.tagsText}}</view>
+        <view class="worker-meta">
+          <text class="price">¥{{item.hourPrice}}/时</text>
+          <text class="muted">{{item.rating}} 分</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">
+      <text>热门任务</text>
+      <text class="more">查看更多 ›</text>
+    </view>
+    <view class="product-grid">
+      <view class="product-card panel" wx:for="{{products}}" wx:key="id" bindtap="goDetail" data-id="{{item.id}}">
+        <view class="product-cover {{item.cover}}">
+          <image class="product-image" src="{{item.image}}" mode="aspectFill"></image>
+          <view class="corner-badge">{{item.badge}}</view>
+        </view>
+        <view class="product-name">{{item.name}}</view>
+        <view class="tag-row">
+          <text class="chip" wx:for="{{item.tags}}" wx:key="*this">{{item}}</text>
+        </view>
+        <view class="feature muted">⚡ {{item.duration}}</view>
+        <view class="product-meta">
+          <text class="price">¥{{item.price}}</text>
+          <text class="muted">已服务 {{item.sales}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="home-bottom-spacer"></view>
+</view>

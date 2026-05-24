@@ -1,0 +1,28 @@
+<view style="{{safeStyle}}" class="page result-page">
+  <view style="{{navStyle}}" class="nav">
+    <view class="nav-row">
+      <view class="nav-title">支付结果</view>
+    </view>
+  </view>
+
+  <view class="result-card panel">
+    <view class="radar-success {{status}}">
+      <view class="success-ring">{{result.icon}}</view>
+    </view>
+    <view class="result-title">{{result.title}}</view>
+    <view class="muted">{{result.desc}}</view>
+  </view>
+
+  <view class="order-info panel">
+    <view class="info-line"><text class="muted">订单号</text><text>{{orderId}}</text></view>
+    <view class="info-line"><text class="muted">服务名称</text><text>{{product.name}}</text></view>
+    <view wx:if="{{selectedWorker}}" class="info-line"><text class="muted">指定护航</text><text>{{selectedWorker.codeName}}</text></view>
+    <view class="info-line"><text class="muted">支付金额</text><text class="price">¥{{product.price}}</text></view>
+    <view class="tip">{{selectedWorker ? '请保持微信在线，指定护航将在接单时限内确认。超时未接可联系客服改派或退款。' : '请保持微信在线，客服会在需要时联系您。'}}</view>
+  </view>
+
+  <view class="actions">
+    <view class="primary-btn" bindtap="primaryAction">{{result.primary}}</view>
+    <view class="ghost-btn" bindtap="secondaryAction">{{result.secondary}}</view>
+  </view>
+</view>

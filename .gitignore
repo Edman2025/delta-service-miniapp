@@ -1,0 +1,4 @@
+server/data/db.json
+node_modules/
+.DS_Store
+.playwright-mcp/

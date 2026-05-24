@@ -1,0 +1,55 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/home/main",
+    "pages/home/home",
+    "pages/category/category",
+    "pages/worker-detail/worker-detail",
+    "pages/detail/detail",
+    "pages/checkout/checkout",
+    "pages/pay-result/pay-result",
+    "pages/orders/orders",
+    "pages/order-detail/order-detail",
+    "pages/mine/mine"
+  ],
+  "window": {
+    "navigationBarTitleText": "三角洲行动服务站",
+    "navigationStyle": "custom",
+    "backgroundColor": "#0E1311",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "custom": false,
+    "color": "#8E9B94",
+    "selectedColor": "#35D0A5",
+    "backgroundColor": "#111815",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/home/home",
+        "text": "首页",
+        "iconPath": "images/icons/tab-home-off.png",
+        "selectedIconPath": "images/icons/tab-home.png"
+      },
+      {
+        "pagePath": "pages/category/category",
+        "text": "护航",
+        "iconPath": "images/icons/tab-category-off.png",
+        "selectedIconPath": "images/icons/tab-category.png"
+      },
+      {
+        "pagePath": "pages/orders/orders",
+        "text": "订单",
+        "iconPath": "images/icons/tab-order-off.png",
+        "selectedIconPath": "images/icons/tab-order.png"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的",
+        "iconPath": "images/icons/tab-mine-off.png",
+        "selectedIconPath": "images/icons/tab-mine.png"
+      }
+    ]
+  },
+  "style": "v2"
+}

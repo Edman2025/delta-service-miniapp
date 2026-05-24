@@ -1,0 +1,72 @@
+<view style="{{safeStyle}}" class="page order-detail-page">
+  <view style="{{navStyle}}" class="nav">
+    <view class="nav-row">
+      <view class="nav-left">
+        <text class="back" bindtap="back">‹</text>
+        <text class="nav-title">订单详情</text>
+      </view>
+      <view class="icon-btn" bindtap="service"><image class="icon-image" src="/images/slices/icon-service.png"></image></view>
+    </view>
+  </view>
+
+  <view class="status-panel panel">
+    <view class="current">{{order.status}}</view>
+    <view class="muted">订单 {{order.id}}</view>
+    <view class="timeline">
+      <view class="step {{item.state}}" wx:for="{{steps}}" wx:key="name">
+        <view class="dot"></view>
+        <view class="step-text">{{item.name}}</view>
+        <view class="step-time">{{item.time}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section-block panel">
+    <view class="block-title">服务信息</view>
+    <view class="order-product">
+      <image class="order-product-image" src="{{order.product.image}}" mode="aspectFill"></image>
+      <view>
+        <view class="order-product-name">{{order.name}}</view>
+        <view class="muted">{{order.product.mode}} · {{order.product.duration}}</view>
+      </view>
+    </view>
+    <view class="info-line"><text class="muted">服务名称</text><text>{{order.name}}</text></view>
+    <view class="info-line"><text class="muted">实付金额</text><text class="price">¥{{order.amount}}</text></view>
+    <view wx:if="{{order.selectedWorker}}" class="info-line"><text class="muted">{{order.selectedWorker.reserve ? '预约护航' : '指定护航'}}</text><text>{{order.selectedWorker.codeName}}</text></view>
+    <view wx:if="{{order.selectedWorker}}" class="info-line"><text class="muted">接单时限</text><text>{{order.workerAcceptDeadline}}</text></view>
+    <view class="info-line"><text class="muted">服务人员</text><text>{{order.worker}}</text></view>
+  </view>
+
+  <view wx:if="{{order.selectedWorker}}" class="section-block panel">
+    <view class="block-title">{{order.selectedWorker.reserve ? '预约护航' : '指定护航'}}</view>
+    <view class="worker-box">
+      <view class="worker-avatar">{{order.selectedWorker.avatarText}}</view>
+      <view>
+        <view class="order-product-name">{{order.selectedWorker.codeName}}</view>
+        <view class="muted">{{order.selectedWorker.reserve ? '预约待确认' : '用户指定'}} · {{order.dispatchType === 'selected_worker' ? '等待/已处理指定接单' : '平台派单'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section-block panel">
+    <view class="block-title">作战信息</view>
+    <view class="info-line"><text class="muted">微信昵称</text><text>{{order.gameInfo.wechat}}</text></view>
+    <view class="info-line"><text class="muted">游戏中文ID</text><text>{{order.gameInfo.gameName}}</text></view>
+    <view class="info-line"><text class="muted">游戏数字ID</text><text>{{order.gameInfo.gameId}}</text></view>
+    <view class="info-line"><text class="muted">平台</text><text>{{order.gameInfo.platform}}</text></view>
+    <view class="info-line"><text class="muted">模式</text><text>{{order.gameInfo.mode}}</text></view>
+    <view class="info-line"><text class="muted">服务时间</text><text>{{order.gameInfo.serviceTime}}</text></view>
+  </view>
+
+  <view class="section-block panel">
+    <view class="block-title">服务日志</view>
+    <view class="log" wx:for="{{order.logs}}" wx:key="text">
+      <text class="log-time">{{item.time}}</text>
+      <text>{{item.text}}</text>
+    </view>
+  </view>
+
+  <view class="actions">
+    <view class="{{item.type === 'primary' ? 'primary-btn' : 'ghost-btn'}}" wx:for="{{actions}}" wx:key="text" data-action="{{item.text}}" bindtap="tapAction">{{item.text}}</view>
+  </view>
+</view>

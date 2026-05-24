@@ -1,0 +1,26 @@
+{
+  "appid": "wx6cbd22eda02265b5",
+  "projectname": "delta-service-miniapp",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "./",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "minifyWXML": true
+  },
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "folder",
+        "value": "images/banner"
+      },
+      {
+        "type": "folder",
+        "value": "images/products"
+      }
+    ]
+  }
+}

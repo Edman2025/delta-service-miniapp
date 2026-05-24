@@ -1,0 +1,76 @@
+<view style="{{safeStyle}}" class="page detail-page">
+  <view style="{{navStyle}}" class="nav">
+    <view class="nav-row">
+      <view class="nav-left">
+        <text class="back" bindtap="back">‹</text>
+        <text class="nav-title">任务详情</text>
+      </view>
+      <view class="icon-btn" bindtap="service"><image class="icon-image" src="/images/slices/icon-service.png"></image></view>
+    </view>
+  </view>
+
+  <view class="detail-visual panel">
+    <view class="detail-cover-large">
+      <image class="detail-image" src="{{product.image}}" mode="aspectFill"></image>
+      <view class="detail-badge">{{product.guarantee}}</view>
+    </view>
+    <view class="detail-main">
+      <view class="detail-name">{{product.name}}</view>
+      <view class="tag-row">
+        <text class="chip" wx:for="{{product.tags}}" wx:key="*this">{{item}}</text>
+      </view>
+      <view class="hero-meta">
+        <text class="price">¥{{product.price}}</text>
+        <text class="muted">已服务 {{product.sales}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="info-grid">
+    <view class="info panel">
+      <view class="muted">保障类型</view>
+      <view>{{product.guarantee}}</view>
+    </view>
+    <view class="info panel">
+      <view class="muted">预计耗时</view>
+      <view>{{product.duration}}</view>
+    </view>
+  </view>
+
+  <view class="section-block panel">
+    <view class="block-title">☑ 服务范围</view>
+    <view class="block-text">{{product.serviceScope}}</view>
+  </view>
+
+  <view class="section-block panel">
+    <view class="block-title">▣ 装备要求</view>
+    <view class="bullet">{{product.requirement}}</view>
+    <view class="bullet">账号异常、黑屋、高强度异常匹配不享受补偿权益。</view>
+  </view>
+
+  <view class="section-block panel">
+    <view class="block-title">! 下单须知</view>
+    <view class="bullet warn">未成年人禁止下单。</view>
+    <view class="bullet">请保持微信在线，服务过程中需听从队伍指挥。</view>
+    <view class="bullet">{{product.riskRule}}</view>
+  </view>
+
+  <view class="section-block panel">
+    <view class="block-title">售后规则</view>
+    <view class="bullet">{{product.refundRule}}</view>
+    <view class="bullet">{{product.afterSaleRule}}</view>
+  </view>
+
+  <view class="section-block panel">
+    <view class="block-title">常见问题</view>
+    <view class="bullet" wx:for="{{product.faq}}" wx:key="*this">{{item}}</view>
+  </view>
+
+  <view class="bottom-safe"></view>
+  <view class="fixed-bar">
+    <view class="ghost-btn" bindtap="service">联系客服</view>
+    <view class="ghost-btn" bindtap="chooseWorker">选择护航</view>
+    <button class="ghost-btn" open-type="share">分享</button>
+    <view class="primary-btn" bindtap="goCheckout">下单 ¥{{product.price}}</view>
+  </view>
+</view>

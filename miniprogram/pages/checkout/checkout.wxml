@@ -1,0 +1,94 @@
+<view style="{{safeStyle}}" class="page checkout-page">
+  <view style="{{navStyle}}" class="nav">
+    <view class="nav-row">
+      <view class="nav-left">
+        <text class="back" bindtap="back">‹</text>
+        <text class="nav-title">确认订单</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="summary panel">
+    <view class="mini-cover">
+      <image class="summary-image" src="{{product.image}}" mode="aspectFill"></image>
+    </view>
+    <view class="summary-main">
+      <view class="summary-name">{{product.name}}</view>
+      <view class="muted">{{product.platform}} · {{product.mode}} · {{product.guarantee}}</view>
+      <view class="price">¥{{product.price}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{selectedWorker}}" class="worker-summary panel">
+    <view class="worker-avatar">{{selectedWorker.avatarText}}</view>
+    <view class="worker-main">
+      <view class="summary-name">{{reserveWorker ? '预约护航' : '已指定'}} {{selectedWorker.codeName}}</view>
+      <view class="muted">{{selectedWorker.level}} · {{selectedWorker.status}} · 评分 {{selectedWorker.rating}}</view>
+      <view class="worker-notice">{{selectedWorker.selectionNotice}}</view>
+    </view>
+  </view>
+
+  <view class="form-card panel">
+    <view class="form-title">作战信息</view>
+    <view class="field">
+      <view class="label">需求选择</view>
+      <view class="demand-row">
+        <view class="demand {{demand === item ? 'active' : ''}}" wx:for="{{demands}}" wx:key="*this" data-value="{{item}}" bindtap="setDemand">{{item}}</view>
+      </view>
+    </view>
+    <view class="field">
+      <view class="label">平台</view>
+      <view class="demand-row">
+        <view class="demand {{platform === item ? 'active' : ''}}" wx:for="{{platforms}}" wx:key="*this" data-value="{{item}}" bindtap="setPlatform">{{item}}</view>
+      </view>
+    </view>
+    <view class="field">
+      <view class="label">游戏模式</view>
+      <view class="demand-row">
+        <view class="demand {{mode === item ? 'active' : ''}}" wx:for="{{modes}}" wx:key="*this" data-value="{{item}}" bindtap="setMode">{{item}}</view>
+      </view>
+    </view>
+    <view class="field">
+      <view class="label">微信昵称</view>
+      <input class="input" placeholder="请输入微信昵称" placeholder-class="muted" data-key="wechat" bindinput="updateField" />
+    </view>
+    <view class="field">
+      <view class="label">游戏中文ID</view>
+      <input class="input" placeholder="请输入游戏中文ID" placeholder-class="muted" data-key="gameName" bindinput="updateField" />
+    </view>
+    <view class="field">
+      <view class="label">游戏数字ID</view>
+      <input class="input" placeholder="请输入游戏数字ID" placeholder-class="muted" data-key="gameId" bindinput="updateField" />
+    </view>
+    <view class="field">
+      <view class="label">期望服务时间</view>
+      <picker mode="selector" range="{{serviceTimeOptions}}" bindchange="bindServiceTime">
+        <view class="picker-row">
+          <text class="{{serviceTime === '立即开始' ? 'muted' : ''}}">{{serviceTime}}</text>
+          <text>›</text>
+        </view>
+      </picker>
+    </view>
+    <view class="field">
+      <view class="label">订单备注</view>
+      <textarea class="textarea" placeholder="补充装备、任务进度或其他说明" placeholder-class="muted" data-key="remark" bindinput="updateField"></textarea>
+    </view>
+  </view>
+
+  <view class="pay-card panel">
+    <view class="pay-line"><text>商品金额</text><text>¥{{product.price}}</text></view>
+    <view wx:if="{{selectedWorker}}" class="pay-line muted"><text>指定护航</text><text>{{selectedWorker.codeName}} · ¥{{selectedWorker.hourPrice}}/时</text></view>
+    <view class="pay-line muted"><text>优惠</text><text>¥0</text></view>
+    <view class="pay-line total"><text>{{reserveWorker ? '预约支付' : '实付金额'}}</text><text class="price">¥{{product.price}}</text></view>
+    <view class="method">
+      <view class="wechat-icon">微</view>
+      <view>微信支付</view>
+      <view class="method-check">✓</view>
+    </view>
+  </view>
+
+  <view class="bottom-safe"></view>
+  <view class="pay-fixed">
+    <view class="primary-btn" bindtap="pay">{{reserveWorker ? '预约支付' : '微信支付'}} ¥{{product.price}}</view>
+  </view>
+</view>

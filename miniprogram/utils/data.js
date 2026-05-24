@@ -1,0 +1,232 @@
+const products = [
+  {
+    id: 32072,
+    name: '33三阶段任务（不包损）',
+    desc: '三阶段任务护航，快速派单，纯绿队伍。',
+    price: 288,
+    sales: '23.4w',
+    type: '护航',
+    platform: '端游',
+    mode: '烽火地带',
+    tags: ['端游', '烽火地带', '快速派单'],
+    cover: 'stage',
+    image: '/images/slices/product-stage.png',
+    guarantee: '不包损',
+    duration: '预计 1-2 小时',
+    serviceScope: '三阶段任务推进，包含路线规划、队伍护航、撤离节奏协同。',
+    requirement: '建议准备 5 级甲、4 级听力头和基础药品，具体装备由客服二次确认。',
+    riskRule: '不包损服务不承诺装备损耗补偿，因平台或服务人员原因导致异常会协商补单。',
+    refundRule: '未派单前可申请退款，服务开始后按实际履约进度处理。',
+    afterSaleRule: '服务完成后 24 小时内可提交售后，需提供订单号和问题描述。',
+    faq: ['多久能开始？通常 10 分钟内完成派单。', '能预约吗？支持备注期望时间，客服会确认。']
+  },
+  {
+    id: 32073,
+    name: '33四阶段任务（不包损）',
+    desc: '高阶段任务推进，适合进度卡点玩家。',
+    price: 288,
+    sales: '23.4w',
+    type: '任务',
+    platform: '端游',
+    mode: '烽火地带',
+    tags: ['端游', '任务', '高效率'],
+    cover: 'stage',
+    image: '/images/slices/product-stage.png',
+    guarantee: '不包损',
+    duration: '预计 2 小时',
+    serviceScope: '四阶段任务重点推进，适合高阶段进度卡点玩家。',
+    requirement: '需确保账号状态正常，背包和装备满足任务进入条件。',
+    riskRule: '不包损，服务失败优先安排复核或补跑。',
+    refundRule: '未派单可退，已接单按服务进度协商。',
+    afterSaleRule: '订单完成后保留服务日志，售后按日志和用户反馈判定。',
+    faq: ['是否包完成？按任务条件推进，异常情况客服介入。', '能加急吗？可在备注里说明。']
+  },
+  {
+    id: 32074,
+    name: '保险箱任务（普通版包损）',
+    desc: '保险箱相关任务，失败按规则补偿。',
+    price: 888,
+    sales: '3452',
+    type: '保险箱',
+    platform: '端游',
+    mode: '烽火地带',
+    tags: ['端游', '包损', '高保障'],
+    cover: 'safe',
+    image: '/images/slices/product-safe.png',
+    guarantee: '包损',
+    duration: '预约制',
+    serviceScope: '保险箱相关任务护航，覆盖进入、推进、撤离和失败复盘。',
+    requirement: '需提前确认任务阶段、地图权限和账号安全状态。',
+    riskRule: '普通版包损，符合规则的失败损耗按售后标准补偿。',
+    refundRule: '预约未确认前可退，确认服务时间后取消需客服审核。',
+    afterSaleRule: '包损售后需提供任务截图、装备截图和服务记录。',
+    faq: ['为什么要预约？保险箱任务对队伍和时间要求更高。', '包损范围是什么？以客服确认的装备范围为准。']
+  },
+  {
+    id: 32075,
+    name: '手游护航基础单',
+    desc: '移动端护航，适合日常任务推进。',
+    price: 198,
+    sales: '1.2w',
+    type: '护航',
+    platform: '手游',
+    mode: '烽火地带',
+    tags: ['手游', '护航', '新手友好'],
+    cover: 'mobile',
+    image: '/images/slices/product-stage.png',
+    guarantee: '不包损',
+    duration: '预计 1 小时',
+    serviceScope: '手游日常任务护航，包含基础任务推进和撤离协同。',
+    requirement: '需提供手游区服、游戏数字 ID 和可联系微信昵称。',
+    riskRule: '不包损，用户掉线或账号异常不进入补偿。',
+    refundRule: '未派单可退，服务开始后按进度处理。',
+    afterSaleRule: '服务异常可在订单详情提交售后。',
+    faq: ['支持 iOS 吗？支持 iOS、Android 和模拟器。', '可以指定时间吗？可以预约。']
+  },
+  {
+    id: 32076,
+    name: '新手陪玩指导',
+    desc: '地图路线、撤离节奏、装备搭配指导。',
+    price: 99,
+    sales: '8540',
+    type: '陪玩',
+    platform: '端游',
+    mode: '大战场',
+    tags: ['陪玩', '教学', '可预约'],
+    cover: 'coach',
+    image: '/images/slices/product-stage.png',
+    guarantee: '教学',
+    duration: '60 分钟',
+    serviceScope: '路线、撤离节奏、装备搭配和对局复盘指导。',
+    requirement: '需提前说明当前段位、常用地图和想提升的问题。',
+    riskRule: '教学类服务不承诺战绩结果，按服务时长和内容交付。',
+    refundRule: '未开始可退，开始后按实际服务时长核算。',
+    afterSaleRule: '如服务人员迟到或内容不符，可提交售后复核。',
+    faq: ['能语音指导吗？可以通过微信客服确认沟通方式。', '适合新手吗？适合新手和回坑玩家。']
+  }
+]
+
+const workers = [
+  {
+    id: 'worker_1001',
+    codeName: '青锋',
+    level: 'S级',
+    status: '可接单',
+    avatarText: '锋',
+    tags: ['突击', '控点', '撤离护送'],
+    platforms: ['端游'],
+    maps: ['航天基地', '巴克什'],
+    difficulties: ['机密', '绝密'],
+    serviceTypes: ['护航', '保险箱'],
+    role: '突击 / 控点 / 撤离护送',
+    intro: '主突击位，擅长高价值区控点、撤离护送，关键单可录像留存。',
+    bio: '擅长高压区域控点和撤离路线保护，适合机密、绝密和保险箱类订单。',
+    hourPrice: 268,
+    rating: '4.9',
+    servedCount: 1280,
+    canBeSelected: true,
+    favorite: true,
+    selectionNotice: '支付后将优先由青锋接单，超时未接可改派或退款。'
+  },
+  {
+    id: 'worker_1002',
+    codeName: '夜鸦',
+    level: 'A级',
+    status: '可接单',
+    avatarText: '鸦',
+    tags: ['路线', '报点', '新人教学'],
+    platforms: ['端游', '手游'],
+    maps: ['零号大坝', '长弓溪谷'],
+    difficulties: ['普通', '机密', '教学'],
+    serviceTypes: ['护航', '任务', '陪玩指导'],
+    role: '路线 / 报点 / 新人教学',
+    intro: '路线型护航，报点清楚，适合新人教学和机密任务推进。',
+    bio: '偏稳健沟通型，适合需要讲路线、带任务、纠正撤离节奏的玩家。',
+    hourPrice: 128,
+    rating: '4.9',
+    servedCount: 2160,
+    canBeSelected: true,
+    favorite: true,
+    selectionNotice: '夜鸦当前可接单，适合任务推进和新人教学。'
+  },
+  {
+    id: 'worker_1003',
+    codeName: '北境',
+    level: '教练',
+    status: '忙碌',
+    avatarText: '教',
+    tags: ['复盘', '枪法', '路线课'],
+    platforms: ['端游'],
+    maps: ['全地图'],
+    difficulties: ['教学'],
+    serviceTypes: ['陪玩指导'],
+    role: '复盘 / 枪法 / 路线课',
+    intro: '教学复盘位，支持课后总结和路线图，当前忙碌仅可预约。',
+    bio: '更适合想长期提升的玩家，服务内容以录像复盘、路线课和枪法意识为主。',
+    hourPrice: 198,
+    rating: '5.0',
+    servedCount: 830,
+    canBeSelected: false,
+    favorite: false,
+    selectionNotice: '北境当前忙碌，暂不支持即时指定，可联系客服预约排期。'
+  },
+  {
+    id: 'worker_1004',
+    codeName: '老K',
+    level: 'A级',
+    status: '可预约',
+    avatarText: '盾',
+    tags: ['保护', '保险箱', '双护'],
+    platforms: ['端游'],
+    maps: ['零号大坝', '航天基地'],
+    difficulties: ['普通', '机密'],
+    serviceTypes: ['护航', '保险箱'],
+    role: '保护 / 保险箱 / 双护',
+    intro: '稳健保护位，适合保险箱和低风险保底，沟通稳定。',
+    bio: '偏保护和补位，适合保险箱任务、双护预约和低风险稳健打法。',
+    hourPrice: 158,
+    rating: '4.8',
+    servedCount: 980,
+    canBeSelected: false,
+    favorite: true,
+    selectionNotice: '老K支持预约，需客服确认服务时间后进入派单。'
+  }
+]
+
+const categories = ['全部', '护航', '任务', '保险箱', '陪玩']
+const platforms = [
+  { name: '全部', icon: '/images/slices/icon-pc.png' },
+  { name: '端游', icon: '/images/slices/icon-pc.png' },
+  { name: '手游', icon: '/images/slices/icon-mobile.png' }
+]
+const modes = ['全部', '烽火地带', '大战场', '活动任务']
+const priceRanges = [
+  { name: '全部', min: 0, max: Infinity },
+  { name: '100以下', min: 0, max: 99 },
+  { name: '100-300', min: 100, max: 300 },
+  { name: '300-800', min: 301, max: 800 },
+  { name: '800以上', min: 801, max: Infinity }
+]
+const sortOptions = ['推荐', '销量', '价格升序', '价格降序', '最新上架']
+const workerStatuses = ['全部', '可接单', '可预约', '忙碌']
+const workerMaps = ['全部', '零号大坝', '长弓溪谷', '航天基地', '巴克什', '全地图']
+const workerDifficulties = ['全部', '普通', '机密', '绝密', '教学']
+const workerSortOptions = ['推荐', '在线优先', '评分最高', '服务最多', '价格升序', '价格降序']
+const orderStatuses = ['全部', '待支付', '待派单', '派单中', '已接单', '服务中', '待确认', '已完成', '售后中', '已取消']
+const progressSteps = ['待支付', '待派单', '派单中', '已接单', '服务中', '待确认', '已完成']
+
+module.exports = {
+  products,
+  workers,
+  categories,
+  platforms,
+  modes,
+  priceRanges,
+  sortOptions,
+  workerStatuses,
+  workerMaps,
+  workerDifficulties,
+  workerSortOptions,
+  orderStatuses,
+  progressSteps
+}
