@@ -10,10 +10,20 @@ const { createApp } = serverModule;
 
 const app = createApp();
 
+function hashPassword(password, salt = 'test-admin-salt') {
+  const hash = crypto.pbkdf2Sync(String(password), salt, 210000, 32, 'sha256').toString('hex');
+  return `pbkdf2_sha256$210000$${salt}$${hash}`;
+}
+
 function resetDb(customSeed) {
   const seedModule = require(path.join(global.__TEST_PATHS__.repoRoot, 'server', 'src', 'seed'));
   const seed = customSeed || seedModule.seedData;
   const data = JSON.parse(JSON.stringify(seed));
+  if (!customSeed && Array.isArray(data.adminUsers) && data.adminUsers[0]) {
+    data.adminUsers[0].username = process.env.ADMIN_USERNAME || 'testadmin';
+    data.adminUsers[0].passwordHash = hashPassword(process.env.ADMIN_PASSWORD || 'testadminpassword123');
+    data.adminUsers[0].enabled = true;
+  }
   fs.writeFileSync(global.__TEST_PATHS__.dbFile, JSON.stringify(data, null, 2));
 }
 

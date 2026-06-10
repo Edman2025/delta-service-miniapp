@@ -75,7 +75,7 @@
   font-size: 22rpx;
   font-weight: 900;
   padding: 4rpx 10rpx;
-  border-radius: 999rpx;
+  border-radius: 6rpx;
   background: rgba(185,245,109,.1);
   border: 1rpx solid rgba(185,245,109,.24);
 }

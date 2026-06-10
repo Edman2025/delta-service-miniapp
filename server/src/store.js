@@ -739,7 +739,7 @@ function publicWorker(worker) {
     serviceRules: worker.serviceRules || [],
     availableSlots: worker.availableSlots || [],
     reviews: worker.reviews || [],
-    hourPrice: worker.hourPrice,
+    hourPrice: worker.hourPrice !== undefined && worker.hourPrice !== null ? worker.hourPrice : worker.price,
     rating: worker.rating,
     servedCount: worker.servedCount,
     avatar: worker.avatar || '',

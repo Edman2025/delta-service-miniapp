@@ -171,7 +171,7 @@ page {
 
 .price {
   color: #ffd37c;
-  font-weight: 800;
+  font-weight: 950;
 }
 
 .primary-btn,

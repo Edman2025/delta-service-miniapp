@@ -123,6 +123,32 @@ jobs:
       - name: 小程序静态断言
         run: cd tests && npm run test:miniapp:static
 
+  ui-tests:
+    name: UI 设计还原度 + 视觉回归
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: tests/package-lock.json
+      - name: 安装依赖
+        run: cd tests && npm ci
+      - name: 安装 Playwright Chromium
+        run: cd tests && npx playwright install chromium
+        timeout-minutes: 5
+      - name: 跑 UI 测试
+        run: cd tests && npm run test:ui:all
+      - name: 上传 UI 截图
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: tests/ui-screenshots/
+          retention-days: 7
+
   security:
     name: 安全扫描
     runs-on: macos-latest

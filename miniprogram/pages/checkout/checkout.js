@@ -47,6 +47,7 @@ Page({
           product,
           selectedWorker: selectedWorker || this.data.selectedWorker
         })
+        this.refreshPreview().catch(() => null)
       })
       .catch(() => {
         wx.showToast({ title: '订单数据加载失败', icon: 'none' })
@@ -94,7 +95,11 @@ Page({
     this.setData({ previewing: true })
     return previewOrder(this.buildOrderPayload())
       .then(preview => {
-        this.setData({ preview, previewing: false })
+        this.setData({
+          preview,
+          selectedWorker: preview.selectedWorker || this.data.selectedWorker,
+          previewing: false
+        })
         return preview
       })
       .catch(error => {

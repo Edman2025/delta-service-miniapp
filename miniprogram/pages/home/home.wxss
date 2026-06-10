@@ -157,6 +157,15 @@
   align-items: center;
 }
 
+.section-title::before {
+  content: '';
+  width: 8rpx;
+  height: 28rpx;
+  margin-right: 12rpx;
+  background: #b9f56d;
+  border-radius: 4rpx;
+}
+
 .more {
   margin-left: auto;
   color: rgba(201,191,145,.82);

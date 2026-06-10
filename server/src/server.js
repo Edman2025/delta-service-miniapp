@@ -701,7 +701,7 @@ function buildOrderPreview(db, body) {
     }
   }
   const productAmount = Number(product.price || 0)
-  const workerAmount = 0
+  const workerAmount = selectedWorker ? Number(selectedWorker.hourPrice || selectedWorker.price || 0) : 0
   const discountAmount = 0
   const payAmount = productAmount + workerAmount - discountAmount
   return {

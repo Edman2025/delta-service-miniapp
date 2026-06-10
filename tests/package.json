@@ -11,8 +11,8 @@
     "test:p0": "jest --runInBand --forceExit --testPathIgnorePatterns=p1 --testPathIgnorePatterns=p2 --testPathIgnorePatterns=edge --testPathIgnorePatterns=e2e --testPathIgnorePatterns=smoke",
     "test:p1": "jest --runInBand --forceExit -t \"P1\"",
     "test:p2": "jest --runInBand --forceExit -t \"P2\"",
-    "test:e2e": "scripts/run-e2e.sh",
-    "test:e2e:headed": "scripts/run-e2e.sh --headed",
+    "test:e2e": "scripts/run-e2e.sh e2e/admin.spec.js",
+    "test:e2e:headed": "scripts/run-e2e.sh e2e/admin.spec.js --headed",
     "test:smoke": "node smoke/cross-service-smoke.js",
     "test:auth": "jest --runInBand --forceExit auth",
     "test:product": "jest --runInBand --forceExit product",
@@ -35,10 +35,11 @@
     "test:pg": "jest --runInBand --forceExit store-pg",
     "test:ui": "jest --runInBand --forceExit ui",
     "test:ui:fidelity": "node ui/ui-fidelity-check.js",
-    "test:ui:visual": "playwright test e2e/ui-visual.spec.js",
+    "test:ui:visual": "scripts/run-e2e.sh e2e/ui-visual.spec.js --reporter=list",
+    "test:ui:all": "npm run test:ui && npm run test:ui:fidelity && npm run test:ui:visual",
     "test:security": "node security/run-security-scan.js",
     "test:security:audit": "npm audit --json --audit-level=high",
-    "test:all": "npm run test:coverage && npm run test:pg && npm run test:e2e && npm run test:smoke && npm run test:miniapp && npm run test:security"
+    "test:all": "npm run test:coverage && npm run test:pg && npm run test:e2e && npm run test:smoke && npm run test:miniapp && npm run test:ui:all && npm run test:security"
   },
   "devDependencies": {
     "@playwright/test": "^1.40.0",

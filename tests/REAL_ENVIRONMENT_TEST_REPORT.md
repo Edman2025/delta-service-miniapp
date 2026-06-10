@@ -299,10 +299,10 @@
 
 | 项 | 说明 | 影响 |
 |---|---|---|
-| 微信支付远程 API | 测试环境未配置私钥远程调用 | 退款链路仅校验本地分支逻辑 |
-| PG 数据库 | store.js PG 路径覆盖率 0% | 仅在 `DATABASE_URL` 配置后才有覆盖 |
-| 小程序端 E2E | 当前未集成 `miniprogram-automator` | 用户端 UI 行为无 E2E 覆盖 |
-| 真实微信登录 | mock 用户 token | 签名错误 / 微信服务器错误的边界场景仅在 jest mock 中验证 |
+| 微信支付远程 API | 测试环境使用 mock 支付查询/回调验签，生产需小额真单验收 | 不阻塞自动化，但上线前仍需真实商户闭环 |
+| PG 数据库 | 已提供 `store-pg.test.js` 和 GitHub/GitLab PostgreSQL job | 本地无 `TEST_DATABASE_URL` 时会跳过，CI 会强制执行 |
+| 小程序端 E2E | 已有静态断言；IDE 自动化通过 `MINIAPP_RUN_AUTOMATOR=1` 手动开启 | CI 不跑微信开发者工具，真机/IDE 仍需人工验收 |
+| 真实微信登录/手机号 | `auth.test.js` 已 mock `https.get/request` 覆盖 jscode2session、access_token、手机号授权 | 不依赖微信服务器；真实 AppSecret 仍需线上验收 |
 
 ### 7.2 平台兼容性
 
@@ -320,9 +320,9 @@
 |---|---|---|
 | 中 | `isRateLimited` cleanup (rateBuckets > 2000) | 1h |
 | 中 | `serveAdmin` 子路径遍历 | 30min |
-| 中 | `requestWechatAccessToken` mock 网络层 | 2h（需 mock https） |
+| 已完成 | `requestWechatAccessToken` / 手机号授权 mock 网络层 | 已在 `auth.test.js` 覆盖 |
 | 低 | `tryListen` 启动分支 | 30min（用 child_process spawn 真实 server） |
-| 低 | `store.js` PG 路径 | 8h（需要 Docker Postgres） |
+| 已完成 | `store.js` PG 路径 | 已在 `store-pg.test.js` + CI PostgreSQL 服务覆盖 |
 
 ---
 

@@ -13,9 +13,10 @@
 | **Jest 总用例** | **246 / 246** ✅ |
 | **Playwright E2E** | **17 / 17** ✅ |
 | **小程序静态断言** | **46 / 46** ✅ |
+| **UI 静态/还原度/视觉回归** | **55 + 100分 + 21 / 全通过** ✅ |
 | **安全扫描** | **0 高危** ✅ |
 | **跨服务冒烟** | **20 / 20**（需 server 在 JSON 存储模式） |
-| **总通过率** | **99%+** |
+| **总通过率** | **99%+，CI 已拆分 PG/UI/安全独立 job** |
 
 ---
 
@@ -30,7 +31,8 @@
 | **小程序静态断言** | 1 | **46** | **46** | 0 | **100%** |
 | **Jest 小计** | **16** | **246** | **246** | **0** | **100%** |
 | Playwright E2E | 1 | 17 | 17 | 0 | 100% |
-| 小程序 IDE 自动化 | 1 | 5 | 0 | skip | skip（需 IDE） |
+| UI 设计还原度 + 视觉回归 | 2 + 评分脚本 | 76 + 100分 | 76 + 100分 | 0 | 100% |
+| 小程序 IDE 自动化 | 1 | 5 | 0 | skip | skip（需微信开发者工具端口，设置 `MINIAPP_RUN_AUTOMATOR=1` 启用） |
 | 跨服务冒烟 | 1 脚本 | 20 | 20 | 0 | 100%（JSON 模式） |
 | **安全扫描** | 1 脚本 | — | — | 0 问题 | **100% 通过** |
 
@@ -253,7 +255,7 @@ node security/run-security-scan.js --skip-source
 
 [`tests/smoke/cross-service-smoke.js`](file:///Users/edman_openclaw/Projects/apps/delta-service-miniapp/tests/smoke/cross-service-smoke.js)
 
-> 注：2026-06-10 server/src/server.js 和 store.js 被大幅重构（增加 PG/relational 支持），冒烟脚本中的 mock token 签发逻辑可能不兼容新版的 token 验证。当使用纯 JSON 存储模式（无 `DATABASE_URL` 环境变量）时，所有 20 步都通过；当切换到 PG 模式时，部分涉及 mock token 的步骤可能需要重新适配。
+> 注：跨服务冒烟默认使用隔离 JSON 数据文件，PG/关系表路径由 `store-pg.test.js` 和 CI PostgreSQL job 单独覆盖。
 
 | # | 步骤 | 状态 |
 |---|---|---|
@@ -277,7 +279,8 @@ node security/run-security-scan.js --skip-source
 - `smoke` - 跨服务冒烟
 - `miniapp` - 小程序静态断言
 - `security` - 安全扫描 + 上传报告
-- `all-tests` - 一键执行全部
+- `ui-tests` - UI 静态一致性、还原度评分、Playwright 视觉回归
+- `all-tests` - 一键执行全部（含 UI；PG 由独立 PostgreSQL job 强制执行）
 
 ### 7.2 GitLab CI
 
@@ -325,7 +328,7 @@ node security/run-security-scan.js --skip-source
 - `test:security:audit`
 - `test:all`
 
-调整：jest testMatch 加入小程序静态断言；testPathIgnorePatterns 加入 coverage-fill（未完成文件）。
+调整：jest testMatch 加入小程序静态断言；`test:all` 已纳入 UI 全量检查；PG 关系表路径由独立 CI job 提供数据库后执行。
 
 ---
 

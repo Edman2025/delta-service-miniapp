@@ -27,6 +27,28 @@ describe('TCB-ORDER-CREATE 预约下单 (P1)', () => {
     }, { token });
     expect(res.status).toBe(201);
     expect(res.body.data.dispatchType).toBe('reservation');
+    expect(res.body.data.pricing.workerAmount).toBe(228);
+    expect(res.body.data.amount).toBe(516);
+  });
+
+  test('预约下单预览包含护航小时价', async () => {
+    const token = await setupTestUser();
+    const res = await post('/api/orders/preview', {
+      productId: 32072,
+      selectedWorkerId: 'worker_1004',
+      reserveWorker: true,
+      contact: {
+        wechatName: 'Test',
+        gameName: 'A',
+        gameId: '1',
+        serviceTime: '明天白天'
+      }
+    }, { token });
+    expectOk(res);
+    expect(res.body.data.productAmount).toBe(288);
+    expect(res.body.data.workerAmount).toBe(228);
+    expect(res.body.data.payAmount).toBe(516);
+    expect(res.body.data.selectedWorker.hourPrice).toBe(228);
   });
 
   test('TCB-ORDER-CREATE-009 服务时间字段保存', async () => {

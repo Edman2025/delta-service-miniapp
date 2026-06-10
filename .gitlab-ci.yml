@@ -33,6 +33,18 @@ test:miniapp:
   script:
     - npm run test:miniapp:static
 
+test:ui:
+  stage: test
+  script:
+    - npx playwright install chromium
+    - npm run test:ui:all
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - tests/ui-screenshots/
+      - tests/ui-fidelity-report.json
+
 test:security:
   stage: test
   script:
