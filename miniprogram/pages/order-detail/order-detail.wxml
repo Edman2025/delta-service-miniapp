@@ -3,7 +3,7 @@
     <view class="nav-row">
       <view class="nav-left">
         <text class="back" bindtap="back">‹</text>
-        <text class="nav-title">订单详情</text>
+        <text class="nav-title">记录详情</text>
       </view>
       <view class="icon-btn" bindtap="service"><image class="icon-image" src="/images/slices/icon-service.png"></image></view>
     </view>
@@ -11,7 +11,7 @@
 
   <view class="status-panel panel">
     <view class="current">{{order.status}}</view>
-    <view class="muted">订单 {{order.id}}</view>
+    <view class="muted">记录 {{order.id}}</view>
     <view class="timeline">
       <view class="step {{item.state}}" wx:for="{{steps}}" wx:key="name">
         <view class="dot"></view>
@@ -31,19 +31,19 @@
       </view>
     </view>
     <view class="info-line"><text class="muted">服务名称</text><text>{{order.name}}</text></view>
-    <view class="info-line"><text class="muted">实付金额</text><text class="price">¥{{order.amount}}</text></view>
-    <view wx:if="{{order.selectedWorker}}" class="info-line"><text class="muted">{{order.selectedWorker.reserve ? '预约护航' : '指定护航'}}</text><text>{{order.selectedWorker.codeName}}</text></view>
-    <view wx:if="{{order.selectedWorker}}" class="info-line"><text class="muted">接单时限</text><text>{{order.workerAcceptDeadline}}</text></view>
+    <view class="info-line"><text class="muted">费用说明</text><text class="price">咨询后确认</text></view>
+    <view wx:if="{{order.selectedWorker}}" class="info-line"><text class="muted">预约指导</text><text>{{order.selectedWorker.codeName}}</text></view>
+    <view wx:if="{{order.selectedWorker}}" class="info-line"><text class="muted">响应说明</text><text>{{order.workerAcceptDeadline}}</text></view>
     <view class="info-line"><text class="muted">服务人员</text><text>{{order.worker}}</text></view>
   </view>
 
   <view wx:if="{{order.selectedWorker}}" class="section-block panel">
-    <view class="block-title">{{order.selectedWorker.reserve ? '预约护航' : '指定护航'}}</view>
+    <view class="block-title">预约指导</view>
     <view class="worker-box">
       <view class="worker-avatar">{{order.selectedWorker.avatarText}}</view>
       <view>
         <view class="order-product-name">{{order.selectedWorker.codeName}}</view>
-        <view class="muted">{{order.selectedWorker.reserve ? '预约待确认' : '用户指定'}} · {{order.dispatchType === 'selected_worker' ? '等待/已处理指定接单' : '平台派单'}}</view>
+        <view class="muted">预约待确认 · 客服安排</view>
       </view>
     </view>
   </view>

@@ -61,7 +61,7 @@ function createPageHarness(pageFile, apiMock) {
   return pageConfig;
 }
 
-describe('小程序支付成功同步逻辑', () => {
+describe('小程序审核合规咨询逻辑', () => {
   afterEach(() => {
     delete global.Page;
     delete global.wx;
@@ -72,7 +72,7 @@ describe('小程序支付成功同步逻辑', () => {
     jest.dontMock(path.join(repoRoot, 'miniprogram', 'utils', 'rules.js'));
   });
 
-  test('checkout 支付成功后调用 syncOrderPayment 再进入支付结果页', async () => {
+  test('checkout 审核版不创建订单也不拉起支付', async () => {
     const apiMock = {
       fetchProducts: jest.fn(),
       fetchProductById: jest.fn(),
@@ -91,20 +91,18 @@ describe('小程序支付成功同步逻辑', () => {
 
     page.pay();
     await flushPromises();
-    await flushPromises();
-    await flushPromises();
 
-    expect(global.wx.requestPayment).toHaveBeenCalledTimes(1);
-    expect(apiMock.syncOrderPayment).toHaveBeenCalledWith('DS_SYNC_CHECKOUT');
-    expect(global.wx.redirectTo).toHaveBeenCalledWith(expect.objectContaining({
-      url: expect.stringContaining('orderId=DS_SYNC_CHECKOUT')
+    expect(global.wx.showToast).toHaveBeenCalledWith(expect.objectContaining({
+      title: '请联系客服咨询服务安排'
     }));
-    expect(global.wx.redirectTo).toHaveBeenCalledWith(expect.objectContaining({
-      url: expect.stringContaining('status=success')
-    }));
+    expect(apiMock.createOrder).not.toHaveBeenCalled();
+    expect(apiMock.preparePayment).not.toHaveBeenCalled();
+    expect(apiMock.syncOrderPayment).not.toHaveBeenCalled();
+    expect(global.wx.requestPayment).not.toHaveBeenCalled();
+    expect(global.wx.redirectTo).not.toHaveBeenCalled();
   });
 
-  test('checkout 预览覆盖 selectedWorker 时仍允许可接单打手支付', async () => {
+  test('checkout 预览覆盖 selectedWorker 后仍不触发虚拟支付链路', async () => {
     const apiMock = {
       fetchProducts: jest.fn(),
       fetchProductById: jest.fn(),
@@ -146,14 +144,15 @@ describe('小程序支付成功同步逻辑', () => {
     await flushPromises();
     await flushPromises();
 
-    expect(global.wx.showToast).not.toHaveBeenCalledWith(expect.objectContaining({
-      title: '指定护航当前不可接单'
+    expect(apiMock.createOrder).not.toHaveBeenCalled();
+    expect(apiMock.preparePayment).not.toHaveBeenCalled();
+    expect(global.wx.requestPayment).not.toHaveBeenCalled();
+    expect(global.wx.showToast).toHaveBeenCalledWith(expect.objectContaining({
+      title: '请联系客服咨询服务安排'
     }));
-    expect(apiMock.createOrder).toHaveBeenCalled();
-    expect(global.wx.requestPayment).toHaveBeenCalledTimes(1);
   });
 
-  test('订单列表去支付成功后同步订单并刷新列表', async () => {
+  test('记录列表继续操作时只进入客服咨询', async () => {
     const apiMock = {
       fetchOrders: jest.fn(() => Promise.resolve([])),
       getOrderStatuses: jest.fn(() => ['全部', '待支付', '待派单']),
@@ -176,18 +175,17 @@ describe('小程序支付成功同步逻辑', () => {
 
     page.payOrder('DS_SYNC_LIST');
     await flushPromises();
-    await flushPromises();
-    await flushPromises();
 
-    expect(global.wx.requestPayment).toHaveBeenCalledTimes(1);
-    expect(apiMock.syncOrderPayment).toHaveBeenCalledWith('DS_SYNC_LIST');
-    expect(apiMock.fetchOrders).toHaveBeenCalled();
-    expect(global.wx.navigateTo).toHaveBeenCalledWith(expect.objectContaining({
-      url: expect.stringContaining('orderId=DS_SYNC_LIST')
+    expect(global.wx.showToast).toHaveBeenCalledWith(expect.objectContaining({
+      title: '客服已接入'
     }));
+    expect(apiMock.preparePayment).not.toHaveBeenCalled();
+    expect(apiMock.syncOrderPayment).not.toHaveBeenCalled();
+    expect(global.wx.requestPayment).not.toHaveBeenCalled();
+    expect(global.wx.navigateTo).not.toHaveBeenCalled();
   });
 
-  test('支付成功同步失败时仍进入成功页，等待后端回调最终确认', async () => {
+  test('记录详情继续操作时不触发支付同步', async () => {
     const apiMock = {
       fetchOrderById: jest.fn(),
       getProgressSteps: jest.fn(() => ['待支付', '待派单']),
@@ -208,12 +206,13 @@ describe('小程序支付成功同步逻辑', () => {
 
     page.payOrder();
     await flushPromises();
-    await flushPromises();
-    await flushPromises();
 
-    expect(apiMock.syncOrderPayment).toHaveBeenCalledWith('DS_SYNC_DETAIL');
-    expect(global.wx.redirectTo).toHaveBeenCalledWith(expect.objectContaining({
-      url: expect.stringContaining('status=success')
+    expect(global.wx.showToast).toHaveBeenCalledWith(expect.objectContaining({
+      title: '客服已接入'
     }));
+    expect(apiMock.preparePayment).not.toHaveBeenCalled();
+    expect(apiMock.syncOrderPayment).not.toHaveBeenCalled();
+    expect(global.wx.requestPayment).not.toHaveBeenCalled();
+    expect(global.wx.redirectTo).not.toHaveBeenCalled();
   });
 });

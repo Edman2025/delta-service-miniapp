@@ -1,6 +1,7 @@
 const { fetchProductById } = require('../../utils/api')
 const { applySafeArea } = require('../../utils/safe')
 const { enableShareMenu, buildShare, buildTimelineShare } = require('../../utils/share')
+const { showConsultToast } = require('../../utils/review')
 
 Page({
   data: {
@@ -43,12 +44,7 @@ Page({
     wx.navigateBack()
   },
   goCheckout() {
-    const productId = this.data.product.id || this.productId
-    if (!productId) {
-      wx.showToast({ title: '任务信息未就绪，请稍后重试', icon: 'none' })
-      return
-    }
-    wx.navigateTo({ url: `/pages/checkout/checkout?id=${productId}` })
+    showConsultToast()
   },
   chooseWorker() {
     wx.switchTab({ url: '/pages/category/category' })
@@ -59,7 +55,7 @@ Page({
   onShareAppMessage() {
     const product = this.data.product || {}
     return buildShare({
-      title: product.name ? `${product.name}｜战术护航` : '战术护航服务详情',
+      title: product.name ? `${product.name}｜战术协作` : '战术协作服务详情',
       path: `/pages/detail/detail?id=${product.id || this.productId || ''}`,
       imageUrl: product.image || '/images/slices/product-stage.png'
     })
@@ -67,7 +63,7 @@ Page({
   onShareTimeline() {
     const product = this.data.product || {}
     return buildTimelineShare({
-      title: product.name ? `${product.name}｜战术护航` : '战术护航服务详情',
+      title: product.name ? `${product.name}｜战术协作` : '战术协作服务详情',
       query: `id=${product.id || this.productId || ''}`,
       imageUrl: product.image || '/images/slices/product-stage.png'
     })

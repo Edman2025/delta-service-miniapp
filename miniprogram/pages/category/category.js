@@ -1,6 +1,7 @@
 const { fetchWorkers, getFilterConfig, fetchFilterConfig } = require('../../utils/api')
 const { applySafeArea } = require('../../utils/safe')
 const { enableShareMenu, buildShare, buildTimelineShare } = require('../../utils/share')
+const { showConsultToast } = require('../../utils/review')
 const {
   platforms,
   workerStatuses,
@@ -66,7 +67,7 @@ Page({
       })
       .catch(() => {
         this.setData({ workers: [], filtered: [] })
-        wx.showToast({ title: '护航数据加载失败，请稍后再试', icon: 'none' })
+      wx.showToast({ title: '指导员数据加载失败，请稍后再试', icon: 'none' })
       })
   },
   onShow() {
@@ -74,7 +75,7 @@ Page({
     if (hint) {
       wx.removeStorageSync('categoryHint')
       const platform = hint.includes('手游') ? '手游' : hint.includes('端游') ? '端游' : '全部'
-      this.setData({ activePlatform: platform, activeStatus: '可接单' }, this.filter)
+      this.setData({ activePlatform: platform, activeStatus: '全部' }, this.filter)
     }
   },
   updateKeyword(e) {
@@ -115,7 +116,7 @@ Page({
       return matchStatus && matchPlatform && matchMap && matchDifficulty && matchKeyword
     })
     const sorted = filtered.slice().sort((a, b) => {
-      if (activeSort === '在线优先') return Number(b.status === '可接单') - Number(a.status === '可接单')
+      if (activeSort === '在线优先') return Number(b.canOrder) - Number(a.canOrder)
       if (activeSort === '评分最高') return Number(b.rating) - Number(a.rating)
       if (activeSort === '服务最多') return b.servedCount - a.servedCount
       if (activeSort === '价格升序') return a.hourPrice - b.hourPrice
@@ -131,18 +132,7 @@ Page({
     const id = e.currentTarget.dataset.id
     const worker = this.data.workers.find(item => item.id === id)
     if (!worker) return
-    if (worker.canOrder) {
-      wx.navigateTo({ url: `/pages/checkout/checkout?workerId=${id}` })
-      return
-    }
-    if (worker.canReserve) {
-      wx.navigateTo({ url: `/pages/checkout/checkout?workerId=${id}&reserve=1` })
-      return
-    }
-    if (!worker || worker.status !== '可接单' || !worker.canBeSelected) {
-      wx.showToast({ title: '当前仅支持预约或咨询', icon: 'none' })
-      return
-    }
+    showConsultToast()
   },
   reset() {
     this.setData({
@@ -156,13 +146,13 @@ Page({
   },
   onShareAppMessage() {
     return buildShare({
-      title: '战术护航在线打手列表｜可指定下单',
+      title: '战术协作在线指导员列表',
       path: '/pages/category/category'
     })
   },
   onShareTimeline() {
     return buildTimelineShare({
-      title: '战术护航在线打手列表',
+      title: '战术协作在线指导员列表',
       query: ''
     })
   }

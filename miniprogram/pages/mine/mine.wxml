@@ -49,9 +49,9 @@
   <view class="safe panel">
     <view class="safe-title">平台保障</view>
     <view class="safe-item"><text>盾 平台保障</text><text>›</text></view>
-    <view class="safe-item"><text>退 退款规则</text><text>›</text></view>
-    <view class="safe-item"><text>录 关键订单建议录像留存</text><text>›</text></view>
-    <view class="safe-item"><text>! 未成年人禁止下单</text><text>›</text></view>
+    <view class="safe-item"><text>跟 服务跟进规则</text><text>›</text></view>
+    <view class="safe-item"><text>录 关键服务建议录像留存</text><text>›</text></view>
+    <view class="safe-item"><text>! 未成年人需监护人同意</text><text>›</text></view>
   </view>
 
   <view class="logout ghost-btn" bindtap="logout">退出登录</view>

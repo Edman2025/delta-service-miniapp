@@ -237,14 +237,16 @@ describe('MINI-STATIC 关键 page 内容', () => {
     expect(c.js).toMatch(/Page\(\{/);
   });
 
-  test('MINI-052 detail 页有下单按钮', () => {
+  test('MINI-052 detail 页有审核合规咨询按钮', () => {
     const c = loadPageContent('pages/detail/detail');
-    expect(c.wxml).toMatch(/立即下单|下单|submit/);
+    expect(c.wxml).toMatch(/联系客服咨询|咨询|客服/);
+    expect(c.wxml).not.toMatch(/立即下单|下单|支付/);
   });
 
-  test('MINI-053 checkout 页有提交按钮', () => {
+  test('MINI-053 checkout 页有审核合规咨询按钮', () => {
     const c = loadPageContent('pages/checkout/checkout');
-    expect(c.wxml).toMatch(/提交|submit|支付|pay/);
+    expect(c.wxml).toMatch(/联系客服咨询|咨询|客服/);
+    expect(c.wxml).not.toMatch(/微信支付|支付金额/);
   });
 
   test('MINI-054 orders 页有列表渲染', () => {

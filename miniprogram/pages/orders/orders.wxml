@@ -1,7 +1,7 @@
 <view style="{{safeStyle}}" class="page">
   <view style="{{navStyle}}" class="nav">
     <view class="nav-row">
-      <view class="nav-title">我的订单</view>
+      <view class="nav-title">我的记录</view>
       <view class="nav-actions">
         <view class="icon-btn"><image class="icon-image" src="/images/slices/icon-search.png"></image></view>
         <view class="icon-btn" bindtap="service"><image class="icon-image" src="/images/slices/icon-service.png"></image></view>
@@ -11,8 +11,8 @@
 
   <view class="orders-head panel">
     <view>
-      <view class="orders-title">订单中心</view>
-      <view class="muted">查看进度、联系护航、确认完成、申请售后</view>
+      <view class="orders-title">咨询记录</view>
+      <view class="muted">查看进度、联系客服、确认完成、服务跟进</view>
     </view>
     <view class="orders-radar">▣</view>
   </view>
@@ -25,7 +25,7 @@
   </scroll-view>
 
   <view wx:if="{{loading}}" class="empty panel">
-    <view>订单加载中</view>
+    <view>记录加载中</view>
   </view>
 
   <view wx:elif="{{filtered.length}}">
@@ -37,22 +37,22 @@
             <view class="order-name">{{item.name}}</view>
             <view class="status">{{item.status}}</view>
           </view>
-          <view class="order-line"><text class="muted">订单号</text><text>{{item.id}}</text></view>
-          <view class="order-line"><text class="muted">下单时间</text><text>{{item.time}}</text></view>
-          <view wx:if="{{item.selectedWorker}}" class="order-line"><text class="muted">{{item.selectedWorker.reserve ? '预约护航' : '指定护航'}}</text><text>{{item.selectedWorker.codeName}}</text></view>
+          <view class="order-line"><text class="muted">记录号</text><text>{{item.id}}</text></view>
+          <view class="order-line"><text class="muted">咨询时间</text><text>{{item.time}}</text></view>
+          <view wx:if="{{item.selectedWorker}}" class="order-line"><text class="muted">预约指导</text><text>{{item.selectedWorker.codeName}}</text></view>
           <view class="order-line"><text class="muted">服务人员</text><text>{{item.worker}}</text></view>
         </view>
       </view>
       <view class="order-foot">
-        <text class="price">¥{{item.amount}}</text>
+        <text class="price">咨询后确认</text>
         <view class="btn-row">
-          <view class="small-btn {{action === '联系客服' || action === '申请售后' || action === '取消订单' ? 'ghost' : ''}}" wx:for="{{item.actions}}" wx:for-item="action" wx:key="*this" data-id="{{item.id}}" data-action="{{action}}" catchtap="actionTap">{{action}}</view>
+          <view class="small-btn {{action === '联系客服' || action === '服务跟进' || action === '取消记录' ? 'ghost' : ''}}" wx:for="{{item.actions}}" wx:for-item="action" wx:key="*this" data-id="{{item.id}}" data-action="{{action}}" catchtap="actionTap">{{action}}</view>
         </view>
       </view>
     </view>
   </view>
   <view wx:else class="empty panel">
     <image class="empty-icon" src="/images/slices/tab-order.png" mode="aspectFit"></image>
-    <view>暂无订单</view>
+    <view>暂无记录</view>
   </view>
 </view>

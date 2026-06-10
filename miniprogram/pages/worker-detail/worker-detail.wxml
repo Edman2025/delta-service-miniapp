@@ -3,7 +3,7 @@
     <view class="nav-row">
       <view class="nav-left">
         <text class="back" bindtap="back">‹</text>
-        <text class="nav-title">护航详情</text>
+        <text class="nav-title">指导详情</text>
       </view>
       <view class="icon-btn" bindtap="service"><image class="icon-image" src="/images/slices/icon-service.png"></image></view>
     </view>
@@ -15,13 +15,13 @@
       <view class="worker-title-row">
         <view class="worker-name">{{worker.codeName}}</view>
         <view class="pill level">{{worker.level}}</view>
-        <view class="pill {{worker.status === '可接单' ? 'ready' : worker.status === '可预约' ? 'reserve' : 'busy'}}">{{worker.status}}</view>
+        <view class="pill {{worker.canOrder ? 'ready' : worker.canReserve ? 'reserve' : 'busy'}}">{{worker.status}}</view>
       </view>
       <view class="muted">{{worker.role}}</view>
       <view class="worker-stats">
         <view><text>{{worker.rating}}</text><view class="muted">评分</view></view>
         <view><text>{{worker.servedCount}}</text><view class="muted">服务单</view></view>
-        <view><text>¥{{worker.hourPrice}}</text><view class="muted">每小时</view></view>
+        <view><text>{{worker.priceLabel}}</text><view class="muted">费用</view></view>
       </view>
       <view class="voice-strip">
         <text>▶ 语音介绍</text>
@@ -64,7 +64,7 @@
     <view class="block-title">服务规则</view>
     <view class="bullet">客户本人在线组队，不收账号密码。</view>
     <view class="bullet">禁止外挂、脚本、宏和破坏公平竞技的服务。</view>
-    <view class="bullet">关键订单建议录像留存，售后按订单记录处理。</view>
+    <view class="bullet">关键服务建议记录留存，服务跟进按沟通记录处理。</view>
     <view class="notice">{{worker.selectionNotice}}</view>
   </view>
 

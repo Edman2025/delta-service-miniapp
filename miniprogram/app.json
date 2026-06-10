@@ -14,7 +14,7 @@
     "pages/mine/mine"
   ],
   "window": {
-    "navigationBarTitleText": "三角洲行动服务站",
+    "navigationBarTitleText": "三角洲行动交流站",
     "navigationStyle": "custom",
     "backgroundColor": "#060706",
     "backgroundTextStyle": "light"
@@ -34,13 +34,13 @@
       },
       {
         "pagePath": "pages/category/category",
-        "text": "护航",
+        "text": "指导",
         "iconPath": "images/icons/tab-category-off.png",
         "selectedIconPath": "images/icons/tab-category.png"
       },
       {
         "pagePath": "pages/orders/orders",
-        "text": "订单",
+        "text": "记录",
         "iconPath": "images/icons/tab-order-off.png",
         "selectedIconPath": "images/icons/tab-order.png"
       },

@@ -36,7 +36,7 @@
   </view>
 
   <view wx:elif="{{feature.type === 'afterSale'}}" class="section-block panel">
-    <view class="block-title">售后类型</view>
+    <view class="block-title">跟进类型</view>
     <view class="list-row" wx:for="{{feature.items}}" wx:key="title">
       <view class="row-index">{{item.icon}}</view>
       <view>
@@ -44,7 +44,7 @@
         <view class="row-desc">{{item.desc}}</view>
       </view>
     </view>
-    <view class="primary-btn action" bindtap="goOrders">查看我的订单</view>
+    <view class="primary-btn action" bindtap="goOrders">查看我的记录</view>
   </view>
 
   <view wx:elif="{{feature.type === 'video'}}" class="section-block panel">
@@ -52,7 +52,7 @@
     <view class="empty-state">
       <view class="empty-mark">▶</view>
       <view>暂无已审核视频</view>
-      <view class="muted">上线后展示老板投稿、护航高光、教学复盘和点赞榜。</view>
+      <view class="muted">上线后展示用户投稿、指导高光、教学复盘和点赞榜。</view>
     </view>
   </view>
 
@@ -73,7 +73,7 @@
 
   <view class="section-block panel">
     <view class="block-title">平台说明</view>
-    <view class="rule-line">只提供本人在线组队护航、教学和陪玩服务。</view>
+    <view class="rule-line">只提供本人在线组队协作、教学和交流服务。</view>
     <view class="rule-line">不收账号密码，不提供外挂、脚本、宏、DMA 或私下交易。</view>
   </view>
 </view>

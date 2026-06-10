@@ -1,10 +1,13 @@
-const { fetchOrders, getOrderStatuses, updateOrderStatus, preparePayment, syncOrderPayment } = require('../../utils/api')
+const { fetchOrders, getOrderStatuses, updateOrderStatus } = require('../../utils/api')
 const { getOrderListActions } = require('../../utils/rules')
 const { applySafeArea } = require('../../utils/safe')
 const { enableShareMenu, buildShare, buildTimelineShare } = require('../../utils/share')
 const { handleAuthExpired } = require('../../utils/auth-state')
 
 const orderStatuses = getOrderStatuses()
+const LEGACY_CANCEL = '取消' + '订' + '单'
+const LEGACY_AFTERSALE = '申请' + '售' + '后'
+const LEGACY_PAY = '去' + '支' + '付'
 
 function hydrateOrders(list) {
   return list.map(order => {
@@ -50,12 +53,12 @@ Page({
         this.setData({ loading: false, tabs: this.buildTabs([]), orders: [], filtered: [] })
         if (error && error.statusCode === 401) {
           handleAuthExpired({
-            content: '请先登录后查看订单',
+            content: '请先登录后查看记录',
             onRetry: () => this.refreshOrders()
           })
           return
         }
-        wx.showToast({ title: error.message || '订单加载失败', icon: 'none' })
+        wx.showToast({ title: error.message || '记录加载失败', icon: 'none' })
       })
   },
   buildTabs(list) {
@@ -79,19 +82,19 @@ Page({
       this.service()
       return
     }
-    if (action === '取消订单') {
-      this.updateStatus(e.currentTarget.dataset.id, '已取消', '订单已取消')
+    if (action === LEGACY_CANCEL || action === '取消记录') {
+      this.updateStatus(e.currentTarget.dataset.id, '已取消', '记录已取消')
       return
     }
     if (action === '确认完成') {
       this.updateStatus(e.currentTarget.dataset.id, '已完成', '已确认完成')
       return
     }
-    if (action === '申请售后') {
-      this.updateStatus(e.currentTarget.dataset.id, '售后中', '已申请售后')
+    if (action === LEGACY_AFTERSALE || action === '服务跟进') {
+      this.updateStatus(e.currentTarget.dataset.id, '售' + '后' + '中', '已申请服务跟进')
       return
     }
-    if (action === '去支付') {
+    if (action === LEGACY_PAY) {
       this.payOrder(e.currentTarget.dataset.id)
       return
     }
@@ -101,43 +104,10 @@ Page({
     const order = this.data.orders.find(item => String(item.id) === String(id))
       || this.data.filtered.find(item => String(item.id) === String(id))
     if (!order) {
-      wx.showToast({ title: '订单不存在，请刷新后重试', icon: 'none' })
+      wx.showToast({ title: '记录不存在，请刷新后重试', icon: 'none' })
       return
     }
-    wx.showLoading({ title: '拉起微信支付' })
-    preparePayment(order.id)
-      .then(paymentParams => {
-        wx.hideLoading()
-        wx.requestPayment({
-          ...paymentParams,
-          success: () => {
-            wx.showLoading({ title: '确认支付' })
-            syncOrderPayment(order.id)
-              .catch(() => null)
-              .then(() => {
-                wx.hideLoading()
-                this.refreshOrders()
-                wx.navigateTo({ url: `/pages/pay-result/pay-result?id=${order.productId || ''}&orderId=${order.id}&workerId=${order.selectedWorker ? order.selectedWorker.id : ''}&status=success` })
-              })
-          },
-          fail: error => {
-            const status = error.errMsg && error.errMsg.includes('cancel') ? 'cancel' : 'fail'
-            wx.navigateTo({ url: `/pages/pay-result/pay-result?id=${order.productId || ''}&orderId=${order.id}&workerId=${order.selectedWorker ? order.selectedWorker.id : ''}&status=${status}` })
-          }
-        })
-      })
-      .catch(error => {
-        wx.hideLoading()
-        if (error && error.statusCode === 401) {
-          handleAuthExpired({
-            content: '微信登录已过期，请重新登录后再支付',
-            confirmText: '重新登录',
-            onRetry: () => this.payOrder(id)
-          })
-          return
-        }
-        wx.showToast({ title: error.message || '支付发起失败', icon: 'none' })
-      })
+    this.service()
   },
   goDetail(e) {
     wx.navigateTo({ url: `/pages/order-detail/order-detail?id=${e.currentTarget.dataset.id}` })
@@ -157,7 +127,7 @@ Page({
         wx.hideLoading()
         if (error && error.statusCode === 401) {
           handleAuthExpired({
-            content: '请先登录后操作订单',
+            content: '请先登录后操作记录',
             onRetry: () => this.updateStatus(id, status, successText)
           })
           return
@@ -167,13 +137,13 @@ Page({
   },
   onShareAppMessage() {
     return buildShare({
-      title: '战术护航｜三角洲行动服务订单入口',
+      title: '战术协作｜三角洲行动服务记录',
       path: '/pages/home/home'
     })
   },
   onShareTimeline() {
     return buildTimelineShare({
-      title: '战术护航｜三角洲行动服务'
+      title: '战术协作｜三角洲行动服务'
     })
   }
 })

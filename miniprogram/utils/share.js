@@ -1,5 +1,5 @@
 const DEFAULT_SHARE = {
-  title: '战术护航｜三角洲行动护航服务',
+  title: '战术协作｜三角洲行动交流服务',
   path: '/pages/home/home',
   imageUrl: '/images/slices/banner-hero.png'
 }

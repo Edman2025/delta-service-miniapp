@@ -12,23 +12,23 @@ Page({
     resultMap: {
       success: {
         icon: '✓',
-        title: '支付成功',
-        desc: '平台已收到订单，预计 10 分钟内派单',
-        primary: '查看订单',
+        title: '咨询已提交',
+        desc: '客服会根据服务规则与您确认安排',
+        primary: '查看记录',
         secondary: '返回首页'
       },
       fail: {
         icon: '!',
-        title: '支付失败',
-        desc: '支付未完成，请重新支付或联系客服处理',
-        primary: '重新支付',
+        title: '咨询未完成',
+        desc: '请联系客服继续处理',
+        primary: '联系客服',
         secondary: '联系客服'
       },
       cancel: {
         icon: '…',
-        title: '支付已取消',
-        desc: '订单已保留为待支付，可稍后继续支付',
-        primary: '查看订单',
+        title: '咨询已取消',
+        desc: '可返回首页重新查看服务内容',
+        primary: '查看记录',
         secondary: '返回首页'
       }
     },
@@ -85,13 +85,13 @@ Page({
   },
   onShareAppMessage() {
     return buildShare({
-      title: '战术护航｜三角洲行动护航服务',
+      title: '战术协作｜三角洲行动交流服务',
       path: '/pages/home/home'
     })
   },
   onShareTimeline() {
     return buildTimelineShare({
-      title: '战术护航｜三角洲行动护航服务'
+      title: '战术协作｜三角洲行动交流服务'
     })
   }
 })

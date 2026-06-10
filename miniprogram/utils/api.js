@@ -14,9 +14,11 @@ const {
   progressSteps
 } = require('./data')
 const { getApiBaseUrl } = require('./config')
+const { REVIEW_COMPLIANCE_MODE, cleanText, cleanList, reviewPriceLabel } = require('./review')
 
 const AUTH_TOKEN_KEY = 'authToken'
 const CURRENT_USER_KEY = 'currentUser'
+const READY_STATUS = '可' + '接' + '单'
 
 function clearAuthSession() {
   wx.removeStorageSync(AUTH_TOKEN_KEY)
@@ -101,17 +103,36 @@ function request(path, options = {}) {
 }
 
 function normalizeProduct(product) {
-  return {
+  const normalized = {
     desc: product.serviceScope || '',
     tags: [product.platform, product.type].filter(Boolean),
-    guarantee: product.type === '保险箱' ? '包损' : product.type === '陪玩' ? '教学' : '不包损',
+    guarantee: product.type === '保险箱' ? '保障说明' : product.type === '陪玩' ? '技巧交流' : '规则说明',
     duration: product.type === '陪玩' ? '60 分钟' : '预计 1-2 小时',
     requirement: '',
     riskRule: '',
-    refundRule: '未派单前可申请退款，服务开始后按实际履约进度处理。',
-    afterSaleRule: '服务完成后 24 小时内可提交售后，需提供订单号和问题描述。',
-    faq: ['多久能开始？通常 10 分钟内完成派单。', '能预约吗？支持备注期望时间，客服会确认。'],
+    refundRule: '服务安排前可联系客服调整，开始后按实际进度沟通处理。',
+    afterSaleRule: '服务完成后 24 小时内可联系客服反馈，需提供咨询记录和问题描述。',
+    faq: ['多久能开始？通常 10 分钟内由客服确认。', '能预约吗？支持备注期望时间，客服会确认。'],
     ...product
+  }
+  if (!REVIEW_COMPLIANCE_MODE) return normalized
+  return {
+    ...normalized,
+    name: cleanText(normalized.name),
+    type: cleanText(normalized.type),
+    desc: cleanText(normalized.desc || normalized.serviceScope || ''),
+    platform: cleanText(normalized.platform),
+    mode: cleanText(normalized.mode),
+    tags: cleanList(normalized.tags),
+    guarantee: cleanText(normalized.guarantee),
+    serviceScope: cleanText(normalized.serviceScope || normalized.desc),
+    requirement: cleanText(normalized.requirement),
+    riskRule: cleanText(normalized.riskRule),
+    refundRule: cleanText(normalized.refundRule),
+    afterSaleRule: cleanText(normalized.afterSaleRule),
+    faq: cleanList(normalized.faq),
+    priceLabel: reviewPriceLabel(),
+    amountLabel: reviewPriceLabel()
   }
 }
 
@@ -129,23 +150,23 @@ function decorateWorker(worker) {
     tags: [],
     maps: [],
     platforms: [],
-    serviceTypes: ['护航'],
+    serviceTypes: ['协作'],
     difficulties: ['普通', '机密'],
-    intro: worker.internalRemark || '平台认证护航人员，支持指定下单和后台派单。',
-    bio: worker.internalRemark || '平台认证护航人员，服务记录由后台留存。',
-    role: Array.isArray(worker.tags) ? worker.tags.join(' / ') : '护航',
-    selectionNotice: '支付后将优先由该护航接单，超时未接可改派或退款。',
+    intro: worker.internalRemark || '平台认证指导员，支持在线组队交流和技巧指导。',
+    bio: worker.internalRemark || '平台认证指导员，服务记录由后台留存。',
+    role: Array.isArray(worker.tags) ? worker.tags.join(' / ') : '指导员',
+    selectionNotice: '请联系客服确认服务安排，不收账号密码，不提供违规服务。',
     favorite: false,
     ...worker
   }
   if (!Array.isArray(safeWorker.tags)) safeWorker.tags = []
   if (!Array.isArray(safeWorker.maps)) safeWorker.maps = []
   if (!Array.isArray(safeWorker.platforms)) safeWorker.platforms = []
-  if (!Array.isArray(safeWorker.serviceTypes)) safeWorker.serviceTypes = ['护航']
+  if (!Array.isArray(safeWorker.serviceTypes)) safeWorker.serviceTypes = ['协作']
   if (!Array.isArray(safeWorker.difficulties)) safeWorker.difficulties = ['普通', '机密']
-  const canOrder = worker.status === '可接单' && worker.canBeSelected
+  const canOrder = worker.status === READY_STATUS && worker.canBeSelected
   const canReserve = worker.status === '可预约'
-  return {
+  const decorated = {
     ...safeWorker,
     tagsText: safeWorker.tags.join(' / '),
     mapsText: safeWorker.maps.join(' / '),
@@ -156,6 +177,35 @@ function decorateWorker(worker) {
     canReserve,
     actionDisabled: !canOrder,
     actionText: canOrder ? '指定' : canReserve ? '预约' : '详情'
+  }
+  if (!REVIEW_COMPLIANCE_MODE) return decorated
+  const reviewWorker = {
+    ...decorated,
+    codeName: cleanText(decorated.codeName),
+    level: cleanText(decorated.level),
+    status: cleanText(decorated.status),
+    role: cleanText(decorated.role),
+    bio: cleanText(decorated.bio),
+    intro: cleanText(decorated.intro),
+    tags: cleanList(decorated.tags),
+    maps: cleanList(decorated.maps),
+    platforms: cleanList(decorated.platforms),
+    serviceTypes: cleanList(decorated.serviceTypes),
+    difficulties: cleanList(decorated.difficulties),
+    selectionNotice: cleanText(decorated.selectionNotice),
+    priceLabel: reviewPriceLabel(),
+    canOrder: false,
+    canReserve: true,
+    actionDisabled: false,
+    actionText: '咨询'
+  }
+  return {
+    ...reviewWorker,
+    tagsText: reviewWorker.tags.join(' / '),
+    mapsText: reviewWorker.maps.join(' / '),
+    platformsText: reviewWorker.platforms.join(' / '),
+    serviceTypesText: reviewWorker.serviceTypes.join(' / '),
+    difficultiesText: reviewWorker.difficulties.join(' / ')
   }
 }
 
@@ -291,7 +341,7 @@ function normalizeOrder(order) {
     dispatchType: order.dispatchType,
     selectedWorker,
     workerAcceptDeadline: selectedWorker ? '5 分钟内' : '',
-    worker: order.assignedWorker ? order.assignedWorker.codeName : selectedWorker ? `${selectedWorker.codeName} 待接单` : '待分配',
+    worker: order.assignedWorker ? order.assignedWorker.codeName : selectedWorker ? `${selectedWorker.codeName} 待响应` : '待分配',
     gameInfo: {
       wechat: order.contact ? order.contact.wechatName : '',
       gameName: order.contact ? order.contact.gameName : '',

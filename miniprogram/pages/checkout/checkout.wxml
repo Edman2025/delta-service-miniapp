@@ -3,7 +3,7 @@
     <view class="nav-row">
       <view class="nav-left">
         <text class="back" bindtap="back">‹</text>
-        <text class="nav-title">确认订单</text>
+        <text class="nav-title">预约咨询</text>
       </view>
     </view>
   </view>
@@ -15,14 +15,14 @@
     <view class="summary-main">
       <view class="summary-name">{{product.name}}</view>
       <view class="muted">{{product.platform}} · {{product.mode}} · {{product.guarantee}}</view>
-      <view class="price">¥{{product.price}}</view>
+      <view class="price">{{product.priceLabel}}</view>
     </view>
   </view>
 
   <view wx:if="{{selectedWorker}}" class="worker-summary panel">
     <view class="worker-avatar">{{selectedWorker.avatarText}}</view>
     <view class="worker-main">
-      <view class="summary-name">{{reserveWorker ? '预约护航' : '已指定'}} {{selectedWorker.codeName}}</view>
+      <view class="summary-name">预约指导 {{selectedWorker.codeName}}</view>
       <view class="muted">{{selectedWorker.level}} · {{selectedWorker.status}} · 评分 {{selectedWorker.rating}}</view>
       <view class="worker-notice">{{selectedWorker.selectionNotice}}</view>
     </view>
@@ -70,26 +70,26 @@
       </picker>
     </view>
     <view class="field">
-      <view class="label">订单备注</view>
+      <view class="label">咨询备注</view>
       <textarea class="textarea" placeholder="补充装备、任务进度或其他说明" placeholder-class="muted" data-key="remark" bindinput="updateField"></textarea>
     </view>
   </view>
 
   <view class="pay-card panel">
-    <view class="pay-line"><text>商品金额</text><text>¥{{preview ? preview.productAmount : product.price}}</text></view>
-    <view wx:if="{{selectedWorker}}" class="pay-line muted"><text>{{reserveWorker ? '预约护航' : '指定护航'}}</text><text>{{selectedWorker.codeName}} · ¥{{preview ? preview.workerAmount : selectedWorker.hourPrice}}/时</text></view>
-    <view class="pay-line muted"><text>优惠</text><text>¥{{preview ? preview.discountAmount : 0}}</text></view>
+    <view class="pay-line"><text>服务费用</text><text>{{product.priceLabel}}</text></view>
+    <view wx:if="{{selectedWorker}}" class="pay-line muted"><text>预约指导</text><text>{{selectedWorker.codeName}} · {{selectedWorker.priceLabel}}</text></view>
+    <view class="pay-line muted"><text>说明</text><text>客服确认后安排</text></view>
     <view wx:if="{{preview}}" class="preview-notice {{preview.canPay ? '' : 'invalid'}}">{{preview.selectionNotice}}</view>
-    <view class="pay-line total"><text>{{reserveWorker ? '预约支付' : '实付金额'}}</text><text class="price">¥{{preview ? preview.payAmount : product.price + (selectedWorker ? selectedWorker.hourPrice : 0)}}</text></view>
+    <view class="pay-line total"><text>费用说明</text><text class="price">{{product.priceLabel}}</text></view>
     <view class="method">
       <view class="wechat-icon">微</view>
-      <view>微信支付</view>
+      <view>联系客服确认</view>
       <view class="method-check">✓</view>
     </view>
   </view>
 
   <view class="bottom-safe"></view>
   <view class="pay-fixed">
-    <view class="primary-btn {{preview && !preview.canPay ? 'disabled' : ''}}" bindtap="pay">{{previewing ? '校验中...' : reserveWorker ? '预约支付' : '微信支付'}} ¥{{preview ? preview.payAmount : product.price + (selectedWorker ? selectedWorker.hourPrice : 0)}}</view>
+    <view class="primary-btn" bindtap="pay">联系客服咨询</view>
   </view>
 </view>

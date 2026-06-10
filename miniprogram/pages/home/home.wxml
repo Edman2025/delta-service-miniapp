@@ -16,7 +16,7 @@
 
   <view class="search panel">
     <image class="search-icon" src="/images/slices/icon-search.png"></image>
-    <text class="muted">搜索护航、任务、保险箱</text>
+    <text class="muted">搜索指导、路线、技巧</text>
     <view class="search-service" bindtap="goService">
       <image src="/images/slices/icon-service.png" mode="aspectFit"></image>
       <text>客服</text>
@@ -35,7 +35,7 @@
     <view>
       <view class="chip orange-chip">玩家社区</view>
       <view class="campaign-title">三角洲精彩操作</view>
-      <view class="muted">老板和护航都能发布高光视频，点赞互动，后台审核后展示。</view>
+      <view class="muted">用户和指导员可发布高光视频，点赞互动，后台审核后展示。</view>
     </view>
     <view class="campaign-play">▶</view>
   </view>
@@ -65,8 +65,8 @@
 
   <view class="section">
     <view class="section-title">
-      <text>在线护航</text>
-      <text class="more" bindtap="goCategory" data-type="端游护航">查看更多 ›</text>
+      <text>在线指导</text>
+      <text class="more" bindtap="goCategory" data-type="端游指导">查看更多 ›</text>
     </view>
     <view class="worker-row">
       <view class="home-worker panel" wx:for="{{workers}}" wx:key="id" data-id="{{item.id}}" bindtap="goWorker">
@@ -75,7 +75,7 @@
         <view class="muted">{{item.level}} · {{item.status}}</view>
         <view class="worker-tags">{{item.tagsText}}</view>
         <view class="worker-meta">
-          <text class="price">¥{{item.hourPrice}}/时</text>
+          <text class="price">{{item.priceLabel}}</text>
           <text class="muted">{{item.rating}} 分</text>
         </view>
       </view>
@@ -84,7 +84,7 @@
 
   <view class="section">
     <view class="section-title">
-      <text>热门任务</text>
+      <text>热门服务</text>
       <text class="more">查看更多 ›</text>
     </view>
     <view class="product-grid">
@@ -99,8 +99,8 @@
         </view>
         <view class="feature muted">⚡ {{item.duration}}</view>
         <view class="product-meta">
-          <text class="price">¥{{item.price}}</text>
-          <text class="muted">已服务 {{item.sales}}</text>
+          <text class="price">{{item.priceLabel}}</text>
+          <text class="muted">服务记录 {{item.sales}}</text>
         </view>
       </view>
     </view>

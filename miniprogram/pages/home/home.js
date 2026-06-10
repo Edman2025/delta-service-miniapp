@@ -10,42 +10,42 @@ Page({
     banners: [
       {
         type: 'hero',
-        tag: '快速派单中',
-        title: '准备接单',
+        tag: '在线咨询',
+        title: '战术协作',
         subTitle: '/ Delta Service',
-        action: '快速派单中',
+        action: '咨询服务',
         image: '/images/slices/banner-hero.png'
       },
       {
         type: 'campaign',
         tag: '赛季更新',
-        title: '新赛季护航计划',
-        subTitle: '纯绿队伍 · 快速响应 · 售后保障',
-        action: '查看任务',
+        title: '新赛季交流计划',
+        subTitle: '在线组队 · 技巧指导 · 客服跟进',
+        action: '查看内容',
         image: '/images/slices/banner-season.png'
       }
     ],
     quicks: [
-      { name: '端游护航', icon: '/images/slices/icon-pc.png' },
+      { name: '端游指导', icon: '/images/slices/icon-pc.png' },
       { name: '移动端', icon: '/images/slices/icon-mobile.png' },
-      { name: '保险箱', icon: '/images/slices/icon-safe.png' },
-      { name: '任务代打', icon: '/images/slices/icon-task.png' },
-      { name: '陪玩指导', icon: '/images/slices/icon-coach.png' }
+      { name: '路线复盘', icon: '/images/slices/icon-safe.png' },
+      { name: '任务技巧', icon: '/images/slices/icon-task.png' },
+      { name: '组队交流', icon: '/images/slices/icon-coach.png' }
     ],
     opsMenus: [
-      { name: '护航商城', desc: '挑选在线队员', icon: '◎', action: 'workers' },
+      { name: '指导目录', desc: '查看在线队员', icon: '◎', action: 'workers' },
       { name: '精彩视频', desc: '高光与教学', icon: '▶', action: 'videos' },
       { name: '发布高光', desc: '相册上传', icon: '拍', action: 'postVideo' },
-      { name: '我的收藏', desc: '常用护航', icon: '♡', action: 'favorites' },
-      { name: '优惠券', desc: '新人福利', icon: '券', action: 'coupons' },
-      { name: '护航入驻', desc: '资料考核', icon: '＋', action: 'join' },
-      { name: '售后中心', desc: '补时补单', icon: '盾', action: 'afterSale' },
+      { name: '我的收藏', desc: '常用指导员', icon: '♡', action: 'favorites' },
+      { name: '活动信息', desc: '新人说明', icon: '券', action: 'coupons' },
+      { name: '指导入驻', desc: '资料考核', icon: '＋', action: 'join' },
+      { name: '服务跟进', desc: '客服处理', icon: '盾', action: 'afterSale' },
       { name: '服务规则', desc: '红线说明', icon: '规', action: 'rules' }
     ],
     guarantees: [
-      { title: '纯绿队伍', desc: '人工筛选', icon: '/images/slices/icon-shield.png' },
-      { title: '快速派单', desc: '10s 响应', icon: '/images/slices/icon-bolt.png' },
-      { title: '售后保障', desc: '7×24h', icon: '/images/slices/icon-aftersales.png' }
+      { title: '人工筛选', desc: '资料审核', icon: '/images/slices/icon-shield.png' },
+      { title: '在线响应', desc: '客服确认', icon: '/images/slices/icon-bolt.png' },
+      { title: '服务跟进', desc: '7×24h', icon: '/images/slices/icon-aftersales.png' }
     ]
   },
   onLoad() {
@@ -61,12 +61,12 @@ Page({
             ...item,
             badge: index === 0 ? '热销' : item.guarantee
           })),
-          workers: remoteWorkers.filter(item => item.status === '可接单').slice(0, 2)
+          workers: remoteWorkers.filter(item => item.canOrder || item.canReserve).slice(0, 2)
         })
       })
       .catch(() => {
         this.setData({ products: [], workers: [] })
-        wx.showToast({ title: '护航与任务数据加载失败，请稍后再试', icon: 'none' })
+        wx.showToast({ title: '服务数据加载失败，请稍后再试', icon: 'none' })
       })
   },
   goCategory(e) {
@@ -91,18 +91,18 @@ Page({
   tapBanner(e) {
     const type = e.currentTarget.dataset.type || ''
     if (type === 'campaign') {
-      this.goCategory({ currentTarget: { dataset: { type: '任务代打' } } })
+      this.goCategory({ currentTarget: { dataset: { type: '任务技巧' } } })
       return
     }
-    this.goCategory({ currentTarget: { dataset: { type: '端游护航' } } })
+    this.goCategory({ currentTarget: { dataset: { type: '端游指导' } } })
   },
   goService() {
     wx.showToast({ title: '客服已接入', icon: 'none' })
   },
   onShareAppMessage() {
-    return buildShare()
+    return buildShare({ title: '战术协作｜三角洲行动交流服务' })
   },
   onShareTimeline() {
-    return buildTimelineShare()
+    return buildTimelineShare({ title: '战术协作｜三角洲行动交流服务' })
   }
 })

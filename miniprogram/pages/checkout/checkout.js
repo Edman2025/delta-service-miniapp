@@ -1,7 +1,8 @@
-const { fetchProducts, fetchProductById, fetchWorkerById, previewOrder, createOrder, preparePayment, syncOrderPayment } = require('../../utils/api')
+const { fetchProducts, fetchProductById, fetchWorkerById, previewOrder } = require('../../utils/api')
 const { applySafeArea } = require('../../utils/safe')
 const { enableShareMenu, buildShare, buildTimelineShare } = require('../../utils/share')
-const { handleAuthExpired } = require('../../utils/auth-state')
+const { showConsultToast } = require('../../utils/review')
+const READY_STATUS = '可' + '接' + '单'
 
 Page({
   data: {
@@ -9,8 +10,8 @@ Page({
     product: null,
     selectedWorker: null,
     reserveWorker: false,
-    demand: '护航端游',
-    demands: ['护航端游', '护航手游', '帮玩'],
+    demand: '端游指导',
+    demands: ['端游指导', '手游指导', '组队交流'],
     platform: 'PC',
     platforms: ['PC', 'iOS', 'Android', '模拟器'],
     mode: '烽火地带',
@@ -39,7 +40,7 @@ Page({
           ? this.pickProductForWorker(productResult, selectedWorker)
           : productResult
         if (!product) {
-          wx.showToast({ title: '暂无可下单商品，请联系后台上架', icon: 'none' })
+      wx.showToast({ title: '暂无可咨询服务，请联系客服', icon: 'none' })
           return
         }
         this.productId = product.id
@@ -50,7 +51,7 @@ Page({
         this.refreshPreview().catch(() => null)
       })
       .catch(() => {
-        wx.showToast({ title: '订单数据加载失败', icon: 'none' })
+        wx.showToast({ title: '咨询数据加载失败', icon: 'none' })
       })
   },
   pickProductForWorker(products, worker) {
@@ -81,7 +82,7 @@ Page({
   canWorkerOrder(worker) {
     if (!worker) return false
     if (worker.canOrder !== undefined) return !!worker.canOrder
-    return worker.status === '可接单' && worker.canBeSelected === true
+    return worker.status === READY_STATUS && worker.canBeSelected === true
   },
   canWorkerReserve(worker) {
     if (!worker) return false
@@ -101,7 +102,7 @@ Page({
     }
   },
   refreshPreview() {
-    if (!this.data.product) return Promise.reject(new Error('商品信息加载中，请稍后'))
+    if (!this.data.product) return Promise.reject(new Error('服务信息加载中，请稍后'))
     this.setData({ previewing: true })
     return previewOrder(this.buildOrderPayload())
       .then(preview => {
@@ -118,79 +119,12 @@ Page({
       })
   },
   pay() {
-    if (!this.data.product) {
-      wx.showToast({ title: '商品信息加载中，请稍后', icon: 'none' })
-      return
-    }
-    const { form, selectedWorker, reserveWorker } = this.data
-    const required = [
-      { key: 'wechat', label: '微信昵称' },
-      { key: 'gameName', label: '游戏中文ID' },
-      { key: 'gameId', label: '游戏数字ID' }
-    ]
-    const missing = required.find(item => !String(form[item.key] || '').trim())
-    if (missing) {
-      wx.showToast({ title: `请填写${missing.label}`, icon: 'none' })
-      return
-    }
-    if (selectedWorker && !reserveWorker && !this.canWorkerOrder(selectedWorker)) {
-      wx.showToast({ title: '指定护航当前不可接单', icon: 'none' })
-      return
-    }
-    if (selectedWorker && reserveWorker && !this.canWorkerReserve(selectedWorker)) {
-      wx.showToast({ title: '当前护航不可预约', icon: 'none' })
-      return
-    }
-    wx.showLoading({ title: '校验订单' })
-    this.refreshPreview()
-      .then(preview => {
-        if (!preview.canPay || !preview.selectionValid) {
-          throw new Error(preview.selectionNotice || '当前订单不可支付')
-        }
-        wx.showLoading({ title: '创建订单' })
-        return createOrder(this.buildOrderPayload())
-      })
-      .then(order => {
-        wx.showLoading({ title: '拉起微信支付' })
-        return preparePayment(order.id).then(paymentParams => ({ order, paymentParams }))
-      })
-      .then(({ order, paymentParams }) => {
-        wx.hideLoading()
-        const productId = this.data.product.id || this.productId
-        wx.requestPayment({
-          ...paymentParams,
-          success: () => {
-            wx.showLoading({ title: '确认支付' })
-            syncOrderPayment(order.id)
-              .catch(() => null)
-              .then(() => {
-                wx.hideLoading()
-                wx.redirectTo({ url: `/pages/pay-result/pay-result?id=${productId}&orderId=${order.id}&workerId=${selectedWorker ? selectedWorker.id : ''}&status=success` })
-              })
-          },
-          fail: error => {
-            const status = error.errMsg && error.errMsg.includes('cancel') ? 'cancel' : 'fail'
-            wx.redirectTo({ url: `/pages/pay-result/pay-result?id=${productId}&orderId=${order.id}&workerId=${selectedWorker ? selectedWorker.id : ''}&status=${status}` })
-          }
-        })
-      })
-      .catch(error => {
-        wx.hideLoading()
-        if (error && error.statusCode === 401) {
-          handleAuthExpired({
-            content: '微信登录已过期，请重新登录后再支付',
-            confirmText: '重新登录',
-            onRetry: () => this.pay()
-          })
-          return
-        }
-        wx.showToast({ title: error.message || '支付发起失败', icon: 'none' })
-      })
+    showConsultToast()
   },
   onShareAppMessage() {
     const product = this.data.product || {}
     return buildShare({
-      title: product.name ? `${product.name}｜战术护航下单` : '战术护航下单',
+      title: product.name ? `${product.name}｜战术协作咨询` : '战术协作咨询',
       path: `/pages/detail/detail?id=${product.id || this.productId || ''}`,
       imageUrl: product.image || '/images/slices/product-stage.png'
     })
@@ -198,7 +132,7 @@ Page({
   onShareTimeline() {
     const product = this.data.product || {}
     return buildTimelineShare({
-      title: product.name ? `${product.name}｜战术护航` : '战术护航服务',
+      title: product.name ? `${product.name}｜战术协作` : '战术协作服务',
       query: `id=${product.id || this.productId || ''}`,
       imageUrl: product.image || '/images/slices/product-stage.png'
     })

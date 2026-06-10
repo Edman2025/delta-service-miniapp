@@ -20,8 +20,8 @@
         <text class="chip" wx:for="{{product.tags}}" wx:key="*this">{{item}}</text>
       </view>
       <view class="hero-meta">
-        <text class="price">¥{{product.price}}</text>
-        <text class="muted">已服务 {{product.sales}}</text>
+        <text class="price">{{product.priceLabel}}</text>
+        <text class="muted">服务记录 {{product.sales}}</text>
       </view>
     </view>
   </view>
@@ -49,14 +49,14 @@
   </view>
 
   <view class="section-block panel">
-    <view class="block-title">! 下单须知</view>
-    <view class="bullet warn">未成年人禁止下单。</view>
-    <view class="bullet">请保持微信在线，服务过程中需听从队伍指挥。</view>
+    <view class="block-title">! 服务须知</view>
+    <view class="bullet warn">未成年人需在监护人同意下使用。</view>
+    <view class="bullet">请保持微信在线，服务过程中需遵守平台规则。</view>
     <view class="bullet">{{product.riskRule}}</view>
   </view>
 
   <view class="section-block panel">
-    <view class="block-title">售后规则</view>
+    <view class="block-title">服务跟进规则</view>
     <view class="bullet">{{product.refundRule}}</view>
     <view class="bullet">{{product.afterSaleRule}}</view>
   </view>
@@ -70,9 +70,9 @@
   <view class="fixed-bar">
     <view class="fixed-actions">
       <view class="ghost-btn action-btn" bindtap="service">客服</view>
-      <view class="ghost-btn action-btn" bindtap="chooseWorker">护航</view>
+      <view class="ghost-btn action-btn" bindtap="chooseWorker">指导</view>
       <button class="ghost-btn action-btn" open-type="share">分享</button>
     </view>
-    <view class="primary-btn fixed-primary" bindtap="goCheckout">下单 ¥{{product.price}}</view>
+    <view class="primary-btn fixed-primary" bindtap="goCheckout">联系客服咨询</view>
   </view>
 </view>

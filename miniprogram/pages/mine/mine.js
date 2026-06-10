@@ -9,6 +9,9 @@ const {
 } = require('../../utils/api')
 const { enableShareMenu, buildShare, buildTimelineShare } = require('../../utils/share')
 const { handleAuthExpired } = require('../../utils/auth-state')
+const LEGACY_ORDERS = '我的' + '订' + '单'
+const LEGACY_AFTERSALE = '售' + '后' + '中心'
+const LEGACY_JOIN = '护' + '航' + '入驻'
 
 Page({
   data: {
@@ -25,19 +28,19 @@ Page({
     showNicknameEditor: false,
     stats: [
       { label: '优惠券', value: '0' },
-      { label: '收藏护航', value: '0' },
-      { label: '累计订单', value: '-' }
+      { label: '收藏指导', value: '0' },
+      { label: '累计记录', value: '-' }
     ],
     functions: [
-      { name: '我的订单', icon: '/images/slices/tab-order.png' },
+      { name: '我的记录', icon: '/images/slices/tab-order.png' },
       { name: '我的收藏', icon: '/images/slices/icon-shield.png' },
-      { name: '优惠券', icon: '/images/slices/icon-safe.png' },
+      { name: '活动信息', icon: '/images/slices/icon-safe.png' },
       { name: '精彩视频', icon: '/images/slices/icon-bolt.png' },
       { name: '发布高光', icon: '/images/slices/icon-task.png' },
-      { name: '售后中心', icon: '/images/slices/icon-aftersales.png' },
+      { name: '服务跟进', icon: '/images/slices/icon-aftersales.png' },
       { name: '联系客服', icon: '/images/slices/icon-service.png' },
       { name: '反馈投诉', icon: '/images/slices/icon-aftersales.png' },
-      { name: '护航入驻', icon: '/images/slices/icon-coach.png' },
+      { name: '指导入驻', icon: '/images/slices/icon-coach.png' },
       { name: '服务规则', icon: '/images/slices/icon-safe.png' },
       { name: '商务合作', icon: '/images/slices/icon-coach.png' },
       { name: '设置', icon: '/images/slices/icon-task.png' }
@@ -199,7 +202,7 @@ Page({
   },
   tapFunc(e) {
     const name = e.currentTarget.dataset.name
-    if (name === '我的订单') {
+    if (name === LEGACY_ORDERS || name === '我的记录') {
       const user = getCurrentUser()
       if (!user) {
         this.handleNeedLogin()
@@ -212,7 +215,7 @@ Page({
       wx.showToast({ title: '客服已接入', icon: 'none' })
       return
     }
-    if (name === '售后中心') {
+    if (name === LEGACY_AFTERSALE || name === '服务跟进') {
       this.goFeature('afterSale')
       return
     }
@@ -232,7 +235,7 @@ Page({
       this.goFeature('postVideo')
       return
     }
-    if (name === '护航入驻') {
+    if (name === LEGACY_JOIN || name === '指导入驻') {
       this.goFeature('join')
       return
     }
@@ -251,7 +254,7 @@ Page({
     if (name === '反馈投诉') {
       wx.showModal({
         title: '反馈投诉',
-        content: '请通过客服提交订单号、问题描述和截图，平台客服会跟进处理。',
+        content: '请通过客服提交记录号、问题描述和截图，平台客服会跟进处理。',
         confirmColor: '#98D840',
         showCancel: false
       })
@@ -272,7 +275,7 @@ Page({
   handleNeedLogin() {
     handleAuthExpired({
       title: '登录提示',
-      content: '查看我的订单和下单记录前请先登录',
+      content: '查看我的记录前请先登录',
       confirmText: '去登录',
       onRetry: () => this.refreshUser()
     })

@@ -1,7 +1,7 @@
 <view style="{{safeStyle}}" class="page">
   <view style="{{navStyle}}" class="nav">
     <view class="nav-row">
-      <view class="nav-title">护航商城</view>
+      <view class="nav-title">指导目录</view>
       <view class="nav-actions">
         <view class="icon-btn"><image class="icon-image" src="/images/slices/icon-search.png"></image></view>
         <view class="icon-btn"><image class="icon-image" src="/images/slices/icon-service.png"></image></view>
@@ -12,14 +12,14 @@
   <view class="filter-section">
     <view class="mall-head panel">
       <view>
-        <view class="mall-title">按队员点单</view>
-        <view class="muted">可指定可接单护航，忙碌队员支持预约咨询</view>
+        <view class="mall-title">按指导员浏览</view>
+        <view class="muted">展示在线组队、技巧指导和路线复盘方向</view>
       </view>
       <view class="online">在线 {{workers.length}}</view>
     </view>
     <view class="category-search panel">
       <image class="search-mini" src="/images/slices/icon-search.png" mode="aspectFit"></image>
-      <input class="category-input" value="{{keyword}}" placeholder="搜索护航昵称、地图、打法" placeholder-class="muted" bindinput="updateKeyword" />
+      <input class="category-input" value="{{keyword}}" placeholder="搜索指导员、地图、打法" placeholder-class="muted" bindinput="updateKeyword" />
     </view>
     <scroll-view scroll-x class="filter-row">
       <view class="filter-chip {{activeStatus === item ? 'active' : ''}}" wx:for="{{statuses}}" wx:key="*this" data-value="{{item}}" bindtap="setStatus">{{item}}</view>
@@ -41,7 +41,7 @@
   </view>
 
   <view class="section">
-    <view class="section-title">匹配护航</view>
+    <view class="section-title">匹配指导员</view>
     <view wx:if="{{filtered.length}}">
       <view class="worker-card panel" wx:for="{{filtered}}" wx:key="id" data-id="{{item.id}}" bindtap="goWorker">
         <view class="worker-avatar">{{item.avatarText}}</view>
@@ -49,7 +49,7 @@
           <view class="worker-head">
             <view class="worker-name">{{item.codeName}}</view>
             <view class="pill level">{{item.level}}</view>
-            <view class="pill {{item.status === '可接单' ? 'ready' : item.status === '可预约' ? 'reserve' : 'busy'}}">{{item.status}}</view>
+            <view class="pill {{item.canOrder ? 'ready' : item.canReserve ? 'reserve' : 'busy'}}">{{item.status}}</view>
           </view>
           <view class="worker-meta">{{item.mapsText}}</view>
           <view class="worker-intro">{{item.intro}}</view>
@@ -61,8 +61,8 @@
             <text class="chip" wx:for="{{item.tags}}" wx:key="*this">{{item}}</text>
           </view>
           <view class="worker-foot">
-            <text class="price">¥{{item.hourPrice}}/时</text>
-            <text class="muted">评分 {{item.rating}} · {{item.servedCount}} 单</text>
+            <text class="price">{{item.priceLabel}}</text>
+            <text class="muted">评分 {{item.rating}} · 服务记录 {{item.servedCount}}</text>
           </view>
         </view>
         <view class="order-btn {{item.actionDisabled ? 'disabled' : ''}}" data-id="{{item.id}}" catchtap="orderWorker">{{item.actionText}}</view>
@@ -70,7 +70,7 @@
     </view>
     <view wx:else class="empty panel">
       <image class="empty-icon" src="/images/slices/icon-search.png" mode="aspectFit"></image>
-      <view>暂无匹配护航</view>
+      <view>暂无匹配指导员</view>
       <view class="ghost-btn reset" bindtap="reset">重置筛选</view>
     </view>
   </view>
