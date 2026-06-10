@@ -47,6 +47,8 @@ describe('TCB-ESCORT 打手接口', () => {
     const qingfeng = res.body.data.find(w => w.id === 'worker_1001');
     expect(qingfeng.status).toBe('可接单');
     expect(qingfeng.canBeSelected).toBe(true);
+    expect(qingfeng.canOrder).toBe(true);
+    expect(qingfeng.canReserve).toBe(false);
   });
 
   test('可预约状态的打手 canBeSelected 为 false', async () => {
@@ -55,6 +57,8 @@ describe('TCB-ESCORT 打手接口', () => {
     const laok = res.body.data.find(w => w.id === 'worker_1004');
     expect(laok.status).toBe('可预约');
     expect(laok.canBeSelected).toBe(false);
+    expect(laok.canOrder).toBe(false);
+    expect(laok.canReserve).toBe(true);
   });
 
   test('打手详情含 platforms/maps/tags/hourPrice/rating/servedCount 字段', async () => {

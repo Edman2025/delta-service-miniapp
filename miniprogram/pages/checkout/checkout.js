@@ -78,6 +78,16 @@ Page({
   bindServiceTime(e) {
     this.setData({ serviceTime: this.data.serviceTimeOptions[e.detail.value], preview: null })
   },
+  canWorkerOrder(worker) {
+    if (!worker) return false
+    if (worker.canOrder !== undefined) return !!worker.canOrder
+    return worker.status === '可接单' && worker.canBeSelected === true
+  },
+  canWorkerReserve(worker) {
+    if (!worker) return false
+    if (worker.canReserve !== undefined) return !!worker.canReserve
+    return worker.status === '可预约'
+  },
   buildOrderPayload() {
     return {
       product: this.data.product,
@@ -123,11 +133,11 @@ Page({
       wx.showToast({ title: `请填写${missing.label}`, icon: 'none' })
       return
     }
-    if (selectedWorker && !reserveWorker && !selectedWorker.canOrder) {
+    if (selectedWorker && !reserveWorker && !this.canWorkerOrder(selectedWorker)) {
       wx.showToast({ title: '指定护航当前不可接单', icon: 'none' })
       return
     }
-    if (selectedWorker && reserveWorker && !selectedWorker.canReserve) {
+    if (selectedWorker && reserveWorker && !this.canWorkerReserve(selectedWorker)) {
       wx.showToast({ title: '当前护航不可预约', icon: 'none' })
       return
     }

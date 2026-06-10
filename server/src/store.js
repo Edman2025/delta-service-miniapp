@@ -721,6 +721,8 @@ function nextOrderId(db) {
 }
 
 function publicWorker(worker) {
+  const canOrder = worker.status === '可接单' && worker.canBeSelected === true
+  const canReserve = worker.status === '可预约'
   return {
     id: worker.id,
     codeName: worker.codeName,
@@ -746,7 +748,9 @@ function publicWorker(worker) {
     voiceUrl: worker.voiceUrl || '',
     voiceDuration: worker.voiceDuration || '',
     selectionNotice: worker.selectionNotice || '支付后将优先由该护航接单，超时未接可改派或退款。',
-    canBeSelected: worker.status === '可接单' && worker.canBeSelected
+    canBeSelected: canOrder,
+    canOrder,
+    canReserve
   }
 }
 

@@ -104,6 +104,55 @@ describe('小程序支付成功同步逻辑', () => {
     }));
   });
 
+  test('checkout 预览覆盖 selectedWorker 时仍允许可接单打手支付', async () => {
+    const apiMock = {
+      fetchProducts: jest.fn(),
+      fetchProductById: jest.fn(),
+      fetchWorkerById: jest.fn(),
+      previewOrder: jest.fn(() => Promise.resolve({
+        canPay: true,
+        selectionValid: true,
+        payAmount: 269,
+        selectedWorker: {
+          id: 'worker_1001',
+          codeName: '青锋',
+          status: '可接单',
+          canBeSelected: true,
+          hourPrice: 268
+        }
+      })),
+      createOrder: jest.fn(() => Promise.resolve({ id: 'DS_WORKER_ORDER', amount: 269 })),
+      preparePayment: jest.fn(() => Promise.resolve({ timeStamp: '1', nonceStr: 'n', package: 'prepay_id=x', signType: 'RSA', paySign: 's' })),
+      syncOrderPayment: jest.fn(() => Promise.resolve({ id: 'DS_WORKER_ORDER', paymentStatus: '已支付' }))
+    };
+    const page = createPageHarness(
+      path.join(repoRoot, 'miniprogram', 'pages', 'checkout', 'checkout.js'),
+      apiMock
+    );
+    page.data.product = { id: 32072, name: '测试商品', price: 1 };
+    page.data.selectedWorker = {
+      id: 'worker_1001',
+      codeName: '青锋',
+      status: '可接单',
+      canOrder: true,
+      canBeSelected: true,
+      hourPrice: 268
+    };
+    page.data.form = { wechat: '用户', gameName: 'Delta', gameId: '10001' };
+
+    await page.refreshPreview();
+    page.pay();
+    await flushPromises();
+    await flushPromises();
+    await flushPromises();
+
+    expect(global.wx.showToast).not.toHaveBeenCalledWith(expect.objectContaining({
+      title: '指定护航当前不可接单'
+    }));
+    expect(apiMock.createOrder).toHaveBeenCalled();
+    expect(global.wx.requestPayment).toHaveBeenCalledTimes(1);
+  });
+
   test('订单列表去支付成功后同步订单并刷新列表', async () => {
     const apiMock = {
       fetchOrders: jest.fn(() => Promise.resolve([])),
