@@ -18,6 +18,30 @@ const { getApiBaseUrl } = require('./config')
 const AUTH_TOKEN_KEY = 'authToken'
 const CURRENT_USER_KEY = 'currentUser'
 
+function clearAuthSession() {
+  wx.removeStorageSync(AUTH_TOKEN_KEY)
+  wx.removeStorageSync(CURRENT_USER_KEY)
+}
+
+function getCurrentUser() {
+  return wx.getStorageSync(CURRENT_USER_KEY) || null
+}
+
+function fetchCurrentUser() {
+  return request('/api/users/me').then(user => {
+    const current = getCurrentUser() || {}
+    const next = { ...current, ...user, avatarUrl: toAbsoluteAssetUrl(user.avatarUrl) }
+    wx.setStorageSync(CURRENT_USER_KEY, next)
+    return next
+  })
+}
+
+function toAbsoluteAssetUrl(url) {
+  if (!url) return ''
+  if (/^https?:\/\//.test(url)) return url
+  return `${getApiBaseUrl()}${url.startsWith('/') ? url : `/${url}`}`
+}
+
 function getAuthToken() {
   return wx.getStorageSync(AUTH_TOKEN_KEY) || ''
 }
@@ -25,6 +49,20 @@ function getAuthToken() {
 function setAuthSession(session) {
   wx.setStorageSync(AUTH_TOKEN_KEY, session.token)
   wx.setStorageSync(CURRENT_USER_KEY, session.user)
+}
+
+function createRequestError(statusCode, message) {
+  const error = new Error(message || '接口请求失败')
+  error.statusCode = statusCode
+  error.code = statusCode
+  return error
+}
+
+function buildQuery(params = {}) {
+  const pairs = Object.keys(params)
+    .filter(key => params[key] !== undefined && params[key] !== null && params[key] !== '' && params[key] !== '全部')
+    .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`)
+  return pairs.length ? `?${pairs.join('&')}` : ''
 }
 
 function request(path, options = {}) {
@@ -46,9 +84,16 @@ function request(path, options = {}) {
           resolve(body.data)
           return
         }
-        reject(new Error(body.message || '接口请求失败'))
+        if (res.statusCode === 401) clearAuthSession()
+        reject(createRequestError(res.statusCode, body.message))
       },
       fail(error) {
+        console.warn('api request failed', {
+          url: `${baseUrl}${path}`,
+          errMsg: error.errMsg,
+          errCode: error.errCode
+        })
+        error.code = error.errCode || error.statusCode
         reject(error)
       }
     })
@@ -122,16 +167,16 @@ function getWorkerById(id) {
   return decorateWorker(workers.find(item => String(item.id) === String(id)) || workers[0])
 }
 
-function fetchProducts() {
-  return request('/api/products').then(list => list.map(normalizeProduct))
+function fetchProducts(params = {}) {
+  return request(`/api/products${buildQuery(params)}`).then(list => list.map(normalizeProduct))
 }
 
 function fetchProductById(id) {
   return request(`/api/products/${id}`).then(normalizeProduct)
 }
 
-function fetchWorkers() {
-  return request('/api/workers').then(list => list.map(decorateWorker))
+function fetchWorkers(params = {}) {
+  return request(`/api/workers${buildQuery(params)}`).then(list => list.map(decorateWorker))
 }
 
 function fetchWorkerById(id) {
@@ -148,6 +193,61 @@ function loginWithWechatCode(code) {
   })
 }
 
+function updateUserProfile(profile) {
+  return request('/api/users/me', {
+    method: 'PUT',
+    data: {
+      nickName: profile.nickName || '',
+      avatarUrl: profile.avatarUrl || ''
+    }
+  }).then(user => {
+    const current = getCurrentUser() || {}
+    const next = { ...current, ...user, avatarUrl: toAbsoluteAssetUrl(user.avatarUrl) }
+    wx.setStorageSync(CURRENT_USER_KEY, next)
+    return next
+  })
+}
+
+function bindUserPhone(code) {
+  return request('/api/users/me/phone', {
+    method: 'POST',
+    data: { code }
+  }).then(result => {
+    const current = getCurrentUser() || {}
+    const next = { ...current, phoneMasked: result.phoneMasked || '' }
+    wx.setStorageSync(CURRENT_USER_KEY, next)
+    return next
+  })
+}
+
+function uploadUserAvatar(filePath) {
+  return new Promise((resolve, reject) => {
+    wx.getFileSystemManager().readFile({
+      filePath,
+      encoding: 'base64',
+      success: file => {
+        const lowerPath = String(filePath || '').toLowerCase()
+        const mimeType = lowerPath.endsWith('.png') ? 'image/png' : lowerPath.endsWith('.webp') ? 'image/webp' : 'image/jpeg'
+        request('/api/users/me/avatar', {
+          method: 'POST',
+          data: {
+            mimeType,
+            dataBase64: file.data
+          }
+        })
+          .then(user => {
+            const current = getCurrentUser() || {}
+            const next = { ...current, ...user, avatarUrl: toAbsoluteAssetUrl(user.avatarUrl) }
+            wx.setStorageSync(CURRENT_USER_KEY, next)
+            resolve(next)
+          })
+          .catch(reject)
+      },
+      fail: reject
+    })
+  })
+}
+
 function getFilterConfig() {
   return {
     categories,
@@ -160,6 +260,10 @@ function getFilterConfig() {
     workerDifficulties,
     workerSortOptions
   }
+}
+
+function fetchFilterConfig() {
+  return request('/api/product-filters')
 }
 
 function getOrderStatuses() {
@@ -234,10 +338,38 @@ function createOrder({ product, form, demand, platform, mode, serviceTime, selec
   }).then(normalizeOrder)
 }
 
+function previewOrder({ product, form, demand, platform, mode, serviceTime, selectedWorker, reserveWorker }) {
+  const payload = {
+    productId: product.id,
+    selectedWorkerId: selectedWorker ? selectedWorker.id : '',
+    reserveWorker: !!reserveWorker,
+    contact: {
+      wechatName: form.wechat,
+      gameName: form.gameName,
+      gameId: form.gameId,
+      remark: form.remark || '',
+      demand,
+      platform,
+      mode,
+      serviceTime
+    }
+  }
+  return request('/api/orders/preview', {
+    method: 'POST',
+    data: payload
+  })
+}
+
 function preparePayment(orderId) {
   return request(`/api/orders/${orderId}/payment`, {
     method: 'POST'
   })
+}
+
+function syncOrderPayment(orderId) {
+  return request(`/api/orders/${orderId}/payment/sync`, {
+    method: 'POST'
+  }).then(normalizeOrder)
 }
 
 function updateOrderStatus(id, status, note) {
@@ -258,11 +390,20 @@ module.exports = {
   fetchWorkerById,
   loginWithWechatCode,
   getFilterConfig,
+  fetchFilterConfig,
   getOrderStatuses,
   getProgressSteps,
   fetchOrders,
   fetchOrderById,
+  previewOrder,
   createOrder,
   preparePayment,
-  updateOrderStatus
+  syncOrderPayment,
+  updateOrderStatus,
+  getCurrentUser,
+  fetchCurrentUser,
+  updateUserProfile,
+  bindUserPhone,
+  uploadUserAvatar,
+  clearAuthSession
 }

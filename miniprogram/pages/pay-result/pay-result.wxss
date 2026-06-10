@@ -2,9 +2,9 @@
   padding: 56rpx 28rpx;
   text-align: center;
   background:
-    radial-gradient(circle at 50% 34%, rgba(53,208,165,.2), transparent 13%, rgba(53,208,165,.08) 14%, transparent 32%),
-    linear-gradient(0deg, rgba(53,208,165,.04) 1rpx, transparent 1rpx 24rpx),
-    linear-gradient(90deg, rgba(53,208,165,.04) 1rpx, transparent 1rpx 24rpx),
+    radial-gradient(circle at 50% 34%, rgba(185,245,109,.2), transparent 13%, rgba(185,245,109,.08) 14%, transparent 32%),
+    linear-gradient(0deg, rgba(185,245,109,.04) 1rpx, transparent 1rpx 24rpx),
+    linear-gradient(90deg, rgba(185,245,109,.04) 1rpx, transparent 1rpx 24rpx),
     rgba(24,33,29,.92);
 }
 
@@ -13,11 +13,11 @@
   height: 190rpx;
   margin: 0 auto;
   border-radius: 50%;
-  border: 1rpx solid rgba(53,208,165,.24);
+  border: 1rpx solid rgba(185,245,109,.24);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: inset 0 0 36rpx rgba(53,208,165,.08);
+  box-shadow: inset 0 0 36rpx rgba(185,245,109,.08);
 }
 
 .success-ring {
@@ -27,11 +27,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #061410;
-  background: #35d0a5;
+  color: #111507;
+  background: #b9f56d;
   font-size: 62rpx;
   font-weight: 900;
-  box-shadow: 0 0 42rpx rgba(53,208,165,.28);
+  box-shadow: 0 0 42rpx rgba(185,245,109,.28);
 }
 
 .radar-success.fail {
@@ -45,9 +45,9 @@
 }
 
 .radar-success.cancel .success-ring {
-  color: #061410;
-  background: #d7b56d;
-  box-shadow: 0 0 42rpx rgba(215,181,109,.28);
+  color: #111507;
+  background: #ffd37c;
+  box-shadow: 0 0 42rpx rgba(246,180,66,.28);
 }
 
 .result-title {
@@ -73,8 +73,8 @@
   margin-top: 24rpx;
   padding: 20rpx;
   border-radius: 8rpx;
-  color: #b8c4be;
-  background: rgba(53,208,165,.08);
+  color: #e8e1c2;
+  background: rgba(185,245,109,.08);
   font-size: 25rpx;
 }
 

@@ -23,6 +23,10 @@
         <view><text>{{worker.servedCount}}</text><view class="muted">服务单</view></view>
         <view><text>¥{{worker.hourPrice}}</text><view class="muted">每小时</view></view>
       </view>
+      <view class="voice-strip">
+        <text>▶ 语音介绍</text>
+        <text class="muted">后台审核后展示</text>
+      </view>
     </view>
   </view>
 
@@ -66,8 +70,10 @@
 
   <view class="bottom-safe"></view>
   <view class="fixed-bar">
-    <view class="ghost-btn" bindtap="toggleFavorite">{{worker.favorite ? '取消收藏' : '收藏'}}</view>
-    <button class="ghost-btn" open-type="share">分享</button>
-    <view class="{{actionClass}}" bindtap="goCheckout">{{actionText}}</view>
+    <view class="fixed-actions">
+      <view class="ghost-btn action-btn favorite-btn" bindtap="toggleFavorite">{{worker.favorite ? '已藏' : '收藏'}}</view>
+      <button class="ghost-btn action-btn" open-type="share">分享</button>
+    </view>
+    <view class="{{actionClass}} fixed-primary" bindtap="goCheckout">{{actionText}}</view>
   </view>
 </view>

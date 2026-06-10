@@ -11,6 +11,18 @@ if [[ -f "${ENV_FILE}" ]]; then
   source "${ENV_FILE}"
 fi
 
+notify_failure() {
+  local message="$1"
+  if [[ -n "${ALERT_WEBHOOK_URL:-}" ]] && command -v curl >/dev/null 2>&1; then
+    curl -fsS -m 5 \
+      -H 'content-type: application/json' \
+      -d "{\"title\":\"Delta 备份失败\",\"detail\":\"${message//\"/\\\"}\",\"service\":\"delta-service-miniapp\",\"time\":\"$(date '+%Y-%m-%d %H:%M:%S')\"}" \
+      "${ALERT_WEBHOOK_URL}" >/dev/null || true
+  fi
+}
+
+trap 'notify_failure "backup command failed at line ${LINENO}"' ERR
+
 mkdir -p "${BACKUP_DIR}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
@@ -31,5 +43,25 @@ else
   gzip -c "${DATA_FILE}" > "${BACKUP_FILE}"
   find "${BACKUP_DIR}" -name 'db-*.json.gz' -type f -mtime +"${KEEP_DAYS}" -delete
 fi
+
+SIZE="$(wc -c < "${BACKUP_FILE}" | tr -d ' ')"
+if command -v sha256sum >/dev/null 2>&1; then
+  SHA256="$(sha256sum "${BACKUP_FILE}" | awk '{print $1}')"
+else
+  SHA256="$(shasum -a 256 "${BACKUP_FILE}" | awk '{print $1}')"
+fi
+LATEST_FILE="${BACKUP_DIR}/latest.json"
+cat > "${LATEST_FILE}" <<JSON
+{
+  "ok": true,
+  "file": "$(basename "${BACKUP_FILE}")",
+  "path": "${BACKUP_FILE}",
+  "backupDir": "${BACKUP_DIR}",
+  "size": ${SIZE},
+  "sha256": "${SHA256}",
+  "createdAt": "$(date -Iseconds)",
+  "keepDays": ${KEEP_DAYS}
+}
+JSON
 
 echo "${BACKUP_FILE}"

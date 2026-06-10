@@ -1,0 +1,126 @@
+{
+  "vulnerability": {
+    "fail_on": ["critical", "high"],
+    "warn_on": ["moderate", "low"],
+    "moderate_max": 5,
+    "low_max": 20
+  },
+  "secret_patterns": [
+    {
+      "name": "private_key",
+      "regex": "-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----",
+      "severity": "critical"
+    },
+    {
+      "name": "github_personal_access_token",
+      "regex": "ghp_[A-Za-z0-9]{36}",
+      "severity": "critical"
+    },
+    {
+      "name": "github_oauth_token",
+      "regex": "gho_[A-Za-z0-9]{36}",
+      "severity": "critical"
+    },
+    {
+      "name": "slack_token",
+      "regex": "xox[baprs]-[A-Za-z0-9-]{10,}",
+      "severity": "critical"
+    },
+    {
+      "name": "stripe_live_key",
+      "regex": "sk_live_[A-Za-z0-9]{20,}",
+      "severity": "critical"
+    },
+    {
+      "name": "wechat_pay_key",
+      "regex": "v3\\$\\d+\\$[a-z0-9]{43}",
+      "severity": "critical"
+    },
+    {
+      "name": "wechat_app_secret",
+      "regex": "['\"](app_secret|appSecret|secret)['\"]\\s*:\\s*['\"][a-f0-9]{32}['\"]",
+      "severity": "critical"
+    },
+    {
+      "name": "wechat_access_token",
+      "regex": "access_token['\"]?\\s*:?\\s*['\"][A-Za-z0-9_-]{50,}['\"]",
+      "severity": "critical"
+    },
+    {
+      "name": "jwt_token",
+      "regex": "eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}",
+      "severity": "warn"
+    },
+    {
+      "name": "aws_access_key_id",
+      "regex": "AKIA[0-9A-Z]{16}",
+      "severity": "critical"
+    },
+    {
+      "name": "database_url",
+      "regex": "postgres(ql)?://[^\\s]+:[^\\s]+@[^\\s]+",
+      "severity": "warn"
+    },
+    {
+      "name": "jwt_hardcoded",
+      "regex": "['\"]token['\"]\\s*:\\s*['\"][a-zA-Z0-9]{32,}['\"]",
+      "severity": "warn"
+    }
+  ],
+  "dangerous_function_patterns": [
+    {
+      "name": "eval_call",
+      "regex": "\\beval\\s*\\(",
+      "severity": "critical"
+    },
+    {
+      "name": "new_function",
+      "regex": "new\\s+Function\\s*\\(",
+      "severity": "high"
+    },
+    {
+      "name": "child_process_exec",
+      "regex": "child_process\\.(exec|execSync|spawnSync)\\s*\\(\\s*[`'\"][^`'\"$]*\\$\\{",
+      "severity": "high"
+    },
+    {
+      "name": "sql_string_concat",
+      "regex": "\\b(?:SELECT|INSERT|UPDATE|DELETE|FROM|WHERE)\\b[^;\"']*['\"`]\\s*\\+",
+      "severity": "high"
+    }
+  ],
+  "url_patterns": {
+    "http_url_in_source": {
+      "regex": "['\"`]\\s*https?://(?!127\\.0\\.0\\.1|localhost|0\\.0\\.0\\.0|10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)[^\\s'\"`]+",
+      "severity": "warn",
+      "exclude_paths": ["server/admin/", "miniprogram/", "tests/", "docs/", "design/", ".git/"]
+    }
+  },
+  "ignore_paths": [
+    "node_modules/",
+    ".git/",
+    "tests/coverage/",
+    "tests/playwright-report/",
+    "tests/.cache/",
+    "server/data/db.json",
+    "server/uploads/"
+  ],
+  "ignore_patterns": [
+    "secret_token_placeholder_",
+    "REPLACE_ME",
+    "TODO_FILL",
+    "your_secret_here"
+  ],
+  "url_exclude_files": [
+    "server/src/server.js",
+    "miniprogram/"
+  ],
+  "url_exclude_keywords": [
+    "api.weixin.qq.com",
+    "api.mch.weixin.qq.com",
+    "CORS_ALLOW_ORIGINS",
+    "new URL(",
+    "127.0.0.1",
+    "localhost"
+  ]
+}

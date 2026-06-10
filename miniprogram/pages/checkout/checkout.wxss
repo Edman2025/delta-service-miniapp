@@ -20,9 +20,9 @@
   width: 96rpx;
   height: 96rpx;
   border-radius: 50%;
-  border: 1rpx solid rgba(53,208,165,.45);
-  background: rgba(53,208,165,.12);
-  color: #35d0a5;
+  border: 1rpx solid rgba(185,245,109,.45);
+  background: rgba(185,245,109,.12);
+  color: #b9f56d;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -38,7 +38,7 @@
 
 .worker-notice {
   margin-top: 8rpx;
-  color: #d7b56d;
+  color: #ffd37c;
   font-size: 23rpx;
   line-height: 1.45;
 }
@@ -47,12 +47,12 @@
   width: 112rpx;
   height: 112rpx;
   border-radius: 8rpx;
-  background: linear-gradient(135deg, #1d342e, #111815);
-  border: 1rpx solid rgba(53,208,165,.22);
+  background: linear-gradient(135deg, #1d342e, #11130f);
+  border: 1rpx solid rgba(185,245,109,.22);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #35d0a5;
+  color: #b9f56d;
   font-weight: 900;
   overflow: hidden;
   flex: 0 0 auto;
@@ -93,14 +93,14 @@
   border-radius: 8rpx;
   display: flex;
   align-items: center;
-  color: #8e9b94;
-  background: #111815;
+  color: #a3a997;
+  background: #11130f;
   border: 1rpx solid rgba(142,155,148,.2);
 }
 
 .demand.active {
-  color: #061410;
-  background: #35d0a5;
+  color: #111507;
+  background: #b9f56d;
   font-weight: 800;
 }
 
@@ -116,6 +116,27 @@
   border-top: 1rpx solid rgba(142,155,148,.16);
 }
 
+.preview-notice {
+  margin: 8rpx 0 18rpx;
+  padding: 14rpx 16rpx;
+  border-radius: 6rpx;
+  color: #ffd37c;
+  background: rgba(246,180,66,.1);
+  border: 1rpx solid rgba(246,180,66,.28);
+  font-size: 23rpx;
+  line-height: 1.45;
+}
+
+.preview-notice.invalid {
+  color: #ff987f;
+  background: rgba(255,95,79,.08);
+  border-color: rgba(255,95,79,.32);
+}
+
+.primary-btn.disabled {
+  opacity: .48;
+}
+
 .method {
   margin-top: 20rpx;
   height: 78rpx;
@@ -124,7 +145,7 @@
   display: flex;
   align-items: center;
   gap: 16rpx;
-  background: #111815;
+  background: #11130f;
 }
 
 .wechat-icon,
@@ -132,8 +153,8 @@
   width: 34rpx;
   height: 34rpx;
   border-radius: 50%;
-  color: #061410;
-  background: #35d0a5;
+  color: #111507;
+  background: #b9f56d;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -150,7 +171,7 @@
   padding: 0 22rpx;
   box-sizing: border-box;
   border-radius: 8rpx;
-  background: #111815;
+  background: #11130f;
   border: 1rpx solid rgba(142, 155, 148, .22);
   display: flex;
   align-items: center;
@@ -164,5 +185,5 @@
   bottom: 0;
   padding: 18rpx 28rpx 32rpx;
   background: rgba(14,19,17,.96);
-  border-top: 1rpx solid rgba(53,208,165,.16);
+  border-top: 1rpx solid rgba(185,245,109,.16);
 }

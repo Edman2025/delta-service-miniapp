@@ -8,15 +8,23 @@
   display: flex;
   gap: 20rpx;
   align-items: center;
+  background:
+    linear-gradient(120deg, rgba(14,16,11,.95) 0 52%, rgba(58,61,38,.72) 52% 68%, rgba(16,18,13,.95) 68%),
+    radial-gradient(circle at 82% 28%, rgba(246,180,66,.2), transparent 24%);
 }
 
 .worker-avatar {
   width: 132rpx;
   height: 132rpx;
-  border-radius: 50%;
-  border: 1rpx solid rgba(53,208,165,.5);
-  background: rgba(53,208,165,.12);
-  color: #35d0a5;
+  border-radius: 8rpx;
+  border: 1rpx solid rgba(185,245,109,.42);
+  background:
+    linear-gradient(rgba(185,245,109,.07) 1rpx, transparent 1rpx),
+    linear-gradient(90deg, rgba(201,191,145,.055) 1rpx, transparent 1rpx),
+    radial-gradient(circle at 50% 50%, transparent 0 34%, rgba(246,180,66,.12) 35% 36%, transparent 37%),
+    rgba(0,0,0,.22);
+  background-size: 22rpx 22rpx, 22rpx 22rpx, 100% 100%, auto;
+  color: #caff80;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -40,7 +48,8 @@
 
 .worker-name {
   font-size: 38rpx;
-  font-weight: 900;
+  color: #fff6d2;
+  font-weight: 950;
 }
 
 .pill {
@@ -55,15 +64,15 @@
 
 .pill.level,
 .pill.reserve {
-  color: #d7b56d;
-  background: rgba(215,181,109,.1);
-  border: 1rpx solid rgba(215,181,109,.28);
+  color: #ffd37c;
+  background: rgba(246,180,66,.13);
+  border: 1rpx solid rgba(246,180,66,.45);
 }
 
 .pill.ready {
-  color: #35d0a5;
-  background: rgba(53,208,165,.1);
-  border: 1rpx solid rgba(53,208,165,.28);
+  color: #caff80;
+  background: rgba(185,245,109,.11);
+  border: 1rpx solid rgba(185,245,109,.38);
 }
 
 .pill.busy {
@@ -82,13 +91,13 @@
 .worker-stats > view {
   padding: 12rpx;
   border-radius: 8rpx;
-  background: rgba(53,208,165,.07);
-  border: 1rpx solid rgba(53,208,165,.12);
+  background: rgba(0,0,0,.18);
+  border: 1rpx solid rgba(201,191,145,.2);
   font-size: 22rpx;
 }
 
 .worker-stats text {
-  color: #d7b56d;
+  color: #ffd37c;
   font-size: 26rpx;
   font-weight: 900;
 }
@@ -100,13 +109,14 @@
 
 .block-title {
   font-size: 30rpx;
-  font-weight: 800;
+  color: #fff6d2;
+  font-weight: 950;
   margin-bottom: 16rpx;
 }
 
 .block-text,
 .bullet {
-  color: #b8c4be;
+  color: #e8e1c2;
   font-size: 26rpx;
   line-height: 1.7;
 }
@@ -127,10 +137,10 @@
 .spec-item {
   min-height: 96rpx;
   padding: 16rpx;
-  border-radius: 8rpx;
-  background: rgba(17,24,21,.82);
-  border: 1rpx solid rgba(142,155,148,.16);
-  color: #e6eee9;
+  border-radius: 6rpx;
+  background: rgba(0,0,0,.18);
+  border: 1rpx solid rgba(201,191,145,.18);
+  color: #f3f0df;
   font-size: 24rpx;
   line-height: 1.5;
 }
@@ -149,16 +159,16 @@
   width: 8rpx;
   height: 8rpx;
   border-radius: 50%;
-  background: #35d0a5;
+  background: #b9f56d;
 }
 
 .notice {
   margin-top: 18rpx;
   padding: 18rpx;
   border-radius: 8rpx;
-  color: #ffd9a1;
-  background: rgba(215,181,109,.08);
-  border: 1rpx solid rgba(215,181,109,.2);
+  color: #ffd37c;
+  background: rgba(246,180,66,.1);
+  border: 1rpx solid rgba(246,180,66,.26);
   font-size: 24rpx;
   line-height: 1.55;
 }
@@ -169,10 +179,62 @@
   right: 0;
   bottom: 0;
   z-index: 11;
+  box-sizing: border-box;
   padding: 18rpx 28rpx 32rpx;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  background: linear-gradient(180deg, rgba(16,18,13,.98), rgba(7,8,6,.98));
+  border-top: 1rpx solid rgba(201,191,145,.28);
+}
+
+.fixed-actions {
+  flex: 0 0 auto;
   display: grid;
-  grid-template-columns: 150rpx 130rpx 1fr;
+  grid-template-columns: repeat(2, 88rpx);
+  gap: 8rpx;
+}
+
+.action-btn {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 68rpx;
+  padding: 0;
+  font-size: 20rpx;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+button.action-btn {
+  width: 100%;
+  min-width: 0;
+}
+
+.fixed-primary {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 72rpx;
+  padding: 0 10rpx;
+  font-size: 24rpx;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.voice-strip {
+  margin-top: 16rpx;
+  min-height: 48rpx;
+  padding: 0 14rpx;
+  border-radius: 6rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 12rpx;
-  background: rgba(14,19,17,.96);
-  border-top: 1rpx solid rgba(53,208,165,.16);
+  color: #ffd37c;
+  background: rgba(246,180,66,.1);
+  border: 1rpx solid rgba(246,180,66,.28);
+  font-size: 22rpx;
+  font-weight: 900;
 }

@@ -7,12 +7,26 @@
   </view>
 
   <view class="user-card panel">
-    <view class="avatar">△</view>
-    <view class="user-main">
-      <view class="user-name">{{user.nickName}}</view>
-      <view class="muted">{{user.phone}}</view>
+    <view class="user-head">
+      <button class="avatar avatar-button" open-type="chooseAvatar" bindchooseavatar="chooseAvatar">
+        <image wx:if="{{user.avatarUrl}}" class="avatar-image" src="{{user.avatarUrl}}" mode="aspectFill"></image>
+        <text wx:else>△</text>
+      </button>
+      <view class="user-main">
+        <view class="user-name-row" bindtap="openNicknameEditor">
+          <text class="user-name">{{user.nickName}}</text>
+          <text class="edit-name">修改</text>
+        </view>
+        <view class="muted user-phone">{{user.phone}}</view>
+        <view class="user-pills">
+          <text class="chip">微信用户</text>
+          <text class="chip muted-chip">{{user.phone === '未绑定手机号' ? '未绑定手机号' : '已绑定手机号'}}</text>
+        </view>
+      </view>
+      <button class="phone-btn" open-type="getPhoneNumber" bindgetphonenumber="bindPhone">
+        {{user.phone === '未绑定手机号' || user.phone === '请先登录' ? '授权手机号' : '更新手机号'}}
+      </button>
     </view>
-    <view class="chip">编辑资料</view>
   </view>
 
   <view class="stats panel">
@@ -36,10 +50,28 @@
     <view class="safe-title">平台保障</view>
     <view class="safe-item"><text>盾 平台保障</text><text>›</text></view>
     <view class="safe-item"><text>退 退款规则</text><text>›</text></view>
+    <view class="safe-item"><text>录 关键订单建议录像留存</text><text>›</text></view>
     <view class="safe-item"><text>! 未成年人禁止下单</text><text>›</text></view>
   </view>
 
   <view class="logout ghost-btn" bindtap="logout">退出登录</view>
+
+  <view wx:if="{{showNicknameEditor}}" class="sheet-mask" bindtap="closeNicknameEditor">
+    <view class="nickname-sheet" catchtap="noop">
+      <view class="sheet-head">
+        <view class="sheet-title">修改微信昵称</view>
+        <view class="sheet-close" bindtap="closeNicknameEditor">×</view>
+      </view>
+      <input
+        class="nickname-input"
+        type="nickname"
+        placeholder="请输入微信昵称"
+        value="{{profileDraft.nickName}}"
+        bindinput="onNickNameInput"
+      />
+      <button class="save-profile" loading="{{savingProfile}}" bindtap="saveProfile">保存资料</button>
+    </view>
+  </view>
 
   <view wx:if="{{showBusiness}}" class="sheet-mask" bindtap="closeBusiness">
     <view class="business-sheet" catchtap="noop">

@@ -3,11 +3,67 @@ CREATE TABLE IF NOT EXISTS delta_schema_migrations (
   applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS delta_products (
+  id TEXT PRIMARY KEY,
+  data JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS delta_workers (
+  id TEXT PRIMARY KEY,
+  data JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS delta_orders (
+  id TEXT PRIMARY KEY,
+  data JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS delta_payments (
+  id TEXT PRIMARY KEY,
+  data JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS delta_users (
+  id TEXT PRIMARY KEY,
+  data JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS delta_admin_users (
+  id TEXT PRIMARY KEY,
+  data JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS delta_operation_logs (
+  id TEXT PRIMARY KEY,
+  data JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE UNIQUE INDEX IF NOT EXISTS delta_admin_users_username_uidx
   ON delta_admin_users ((data->>'username'));
 
 CREATE UNIQUE INDEX IF NOT EXISTS delta_users_openid_uidx
   ON delta_users ((data->>'openid'));
+
+CREATE UNIQUE INDEX IF NOT EXISTS delta_orders_id_uidx
+  ON delta_orders ((data->>'id'));
+
+CREATE UNIQUE INDEX IF NOT EXISTS delta_payments_id_uidx
+  ON delta_payments ((data->>'id'));
+
+CREATE UNIQUE INDEX IF NOT EXISTS delta_payments_transaction_uidx
+  ON delta_payments ((data->>'transactionId'))
+  WHERE COALESCE(data->>'transactionId', '') <> '';
+
+CREATE UNIQUE INDEX IF NOT EXISTS delta_payments_refund_no_uidx
+  ON delta_payments ((data->'refund'->>'outRefundNo'))
+  WHERE COALESCE(data->'refund'->>'outRefundNo', '') <> '';
 
 CREATE INDEX IF NOT EXISTS delta_products_status_idx
   ON delta_products ((data->>'status'));

@@ -53,6 +53,10 @@
           </view>
           <view class="worker-meta">{{item.mapsText}}</view>
           <view class="worker-intro">{{item.intro}}</view>
+          <view class="voice-row">
+            <text class="voice-chip">语音介绍</text>
+            <text class="muted">后台审核展示 · 可收藏</text>
+          </view>
           <view class="tag-row">
             <text class="chip" wx:for="{{item.tags}}" wx:key="*this">{{item}}</text>
           </view>

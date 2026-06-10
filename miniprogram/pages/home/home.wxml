@@ -2,13 +2,14 @@
   <view style="{{navStyle}}" class="nav">
     <view class="nav-row">
       <view class="nav-title">战术大厅</view>
+      <view class="nav-code">TACTICAL OPS</view>
     </view>
   </view>
 
-  <swiper class="banner-swiper" autoplay circular interval="3600" duration="450" indicator-dots indicator-color="rgba(230,238,233,.26)" indicator-active-color="#35d0a5">
+  <swiper class="banner-swiper" autoplay circular interval="3600" duration="450" indicator-dots indicator-color="rgba(201,191,145,.26)" indicator-active-color="#b9f56d">
     <swiper-item wx:for="{{banners}}" wx:key="title">
       <view class="banner panel {{item.type}}" data-type="{{item.type}}" bindtap="tapBanner">
-        <image class="banner-image" src="{{item.image}}" mode="aspectFit"></image>
+        <image class="banner-image" src="{{item.image}}" mode="aspectFill"></image>
       </view>
     </swiper-item>
   </swiper>
@@ -27,6 +28,28 @@
     <view class="quick" wx:for="{{quicks}}" wx:key="name" data-type="{{item.name}}" bindtap="goCategory">
       <view class="quick-icon"><image src="{{item.icon}}" mode="aspectFit"></image></view>
       <view>{{item.name}}</view>
+    </view>
+  </view>
+
+  <view class="campaign-card panel">
+    <view>
+      <view class="chip orange-chip">玩家社区</view>
+      <view class="campaign-title">三角洲精彩操作</view>
+      <view class="muted">老板和护航都能发布高光视频，点赞互动，后台审核后展示。</view>
+    </view>
+    <view class="campaign-play">▶</view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">
+      <text>功能菜单</text>
+    </view>
+    <view class="ops-grid">
+      <view class="ops-item panel" wx:for="{{opsMenus}}" wx:key="name" data-action="{{item.action}}" bindtap="tapOps">
+        <view class="ops-icon">{{item.icon}}</view>
+        <view class="ops-name">{{item.name}}</view>
+        <view class="ops-desc">{{item.desc}}</view>
+      </view>
     </view>
   </view>
 

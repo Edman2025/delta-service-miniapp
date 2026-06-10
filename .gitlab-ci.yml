@@ -1,0 +1,64 @@
+stages:
+  - install
+  - lint
+  - test
+
+variables:
+  NODE_VERSION: "20"
+
+default:
+  image: node:${NODE_VERSION}
+  cache:
+    key:
+      files:
+        - tests/package-lock.json
+    paths:
+      - tests/node_modules/
+  before_script:
+    - cd tests
+    - npm ci
+
+install:lint:
+  stage: install
+  script:
+    - npm run test:coverage
+
+test:smoke:
+  stage: test
+  script:
+    - npm run test:smoke
+
+test:miniapp:
+  stage: test
+  script:
+    - npm run test:miniapp:static
+
+test:security:
+  stage: test
+  script:
+    - npm run test:security
+  allow_failure: false
+
+test:e2e:
+  stage: test
+  script:
+    - npx playwright install chromium
+    - npm run test:e2e
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - tests/playwright-report/
+
+test:pg:
+  stage: test
+  services:
+    - name: postgres:16
+      alias: postgres
+  variables:
+    POSTGRES_USER: delta
+    POSTGRES_PASSWORD: delta
+    POSTGRES_DB: delta_test
+    TEST_DATABASE_URL: postgres://delta:delta@postgres:5432/delta_test
+  script:
+    - npm run test:pg

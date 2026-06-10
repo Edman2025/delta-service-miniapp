@@ -22,6 +22,7 @@ const titles = {
   workers: ['打手管理', '维护接单状态、展示状态和服务能力。'],
   products: ['商品管理', '维护商品上下架、价格和基础服务信息。'],
   finance: ['财务流水', '查看支付流水并支持导出与线下退款操作。'],
+  monitoring: ['系统监控', '查看服务健康、支付回调告警、备份状态和异常订单。'],
   logs: ['操作日志', '追踪后台关键操作，方便审计和售后复盘。'],
   admins: ['管理员', '维护后台账号、角色和启停状态。']
 }
@@ -32,6 +33,7 @@ const viewPermissions = {
   workers: 'workers:read',
   products: 'products:read',
   finance: 'payments:read',
+  monitoring: 'dashboard:read',
   logs: 'logs:read',
   admins: 'admins:write'
 }
@@ -373,6 +375,17 @@ function renderOrderDetail(order) {
 
 function renderWorkers(workers) {
   $('workers').innerHTML = `
+    <form class="toolbar admin-create" id="workerCreate">
+      <input id="workerCodeName" placeholder="新打手代号">
+      <select id="workerLevel">
+        ${['S级', 'A级', '教练', '新人'].map(level => `<option>${level}</option>`).join('')}
+      </select>
+      <select id="workerStatus">
+        ${['可预约', '可接单', '忙碌', '休息'].map(status => `<option>${status}</option>`).join('')}
+      </select>
+      <input id="workerHourPrice" type="number" min="0" placeholder="时薪">
+      <button type="submit">新增打手</button>
+    </form>
     <table>
       <thead><tr><th>代号</th><th>等级</th><th>接单设置</th><th>能力标签</th><th>指标</th><th>备注</th><th>状态</th><th>操作</th></tr></thead>
       <tbody>
@@ -422,6 +435,10 @@ function renderWorkers(workers) {
       </tbody>
     </table>
   `
+  $('workerCreate').onsubmit = event => {
+    event.preventDefault()
+    createWorker()
+  }
   document.querySelectorAll('[data-save-worker]').forEach(button => {
     button.onclick = () => saveWorkerStatus(button.dataset.saveWorker)
   })
@@ -429,6 +446,17 @@ function renderWorkers(workers) {
 
 function renderProducts(products) {
   $('products').innerHTML = `
+    <form class="toolbar admin-create" id="productCreate">
+      <input id="productName" placeholder="新商品名称">
+      <select id="productType">
+        ${['护航', '任务', '保险箱', '陪玩指导', '活动任务'].map(type => `<option>${type}</option>`).join('')}
+      </select>
+      <select id="productPlatform">
+        ${['端游', '手游'].map(platform => `<option>${platform}</option>`).join('')}
+      </select>
+      <input id="productPrice" type="number" min="0" placeholder="价格">
+      <button type="submit">新增商品</button>
+    </form>
     <table>
       <thead><tr><th>商品</th><th>分类</th><th>价格</th><th>状态</th><th>销量</th><th>规则</th><th>操作</th></tr></thead>
       <tbody>
@@ -470,6 +498,10 @@ function renderProducts(products) {
       </tbody>
     </table>
   `
+  $('productCreate').onsubmit = event => {
+    event.preventDefault()
+    createProduct()
+  }
   document.querySelectorAll('[data-save-product]').forEach(button => {
     button.onclick = () => saveProduct(button.dataset.saveProduct)
   })
@@ -608,9 +640,9 @@ function renderFinance(payments) {
             </td>
             <td>
               <div class="row-actions">
-                <button data-refund="${payment.id}" ${!canRefund || payment.status !== '已支付' ? 'disabled' : ''}>发起退款</button>
-                <button data-refund-complete="${payment.id}" ${!canRefund || payment.status !== '退款中' || refund.status !== '待处理' ? 'disabled' : ''}>确认退款完成</button>
-                <button data-refund-reject="${payment.id}" ${!canRefund || payment.status !== '退款中' || refund.status !== '待处理' ? 'disabled' : ''}>驳回退款</button>
+                <button data-refund="${payment.id}" ${!canRefund || payment.status !== '已支付' ? 'disabled' : ''}>发起微信退款</button>
+                <button data-refund-complete="${payment.id}" ${!canRefund || payment.status !== '退款中' || !['待处理', '异常'].includes(refund.status) ? 'disabled' : ''}>人工确认</button>
+                <button data-refund-reject="${payment.id}" ${!canRefund || payment.status !== '退款中' || !['待处理', '异常'].includes(refund.status) ? 'disabled' : ''}>人工驳回</button>
               </div>
             </td>
           </tr>
@@ -634,6 +666,65 @@ function renderFinance(payments) {
   document.querySelectorAll('[data-refund-timeline]').forEach(button => {
     button.onclick = () => showRefundTimeline(button.dataset.refundTimeline)
   })
+}
+
+function formatBytes(value) {
+  const size = Number(value || 0)
+  if (size < 1024) return `${size} B`
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
+  if (size < 1024 * 1024 * 1024) return `${(size / 1024 / 1024).toFixed(1)} MB`
+  return `${(size / 1024 / 1024 / 1024).toFixed(1)} GB`
+}
+
+function renderMonitoring(snapshot) {
+  const alerts = Array.isArray(snapshot.alerts) ? snapshot.alerts : []
+  const metrics = snapshot.metrics || {}
+  const backup = snapshot.backup || {}
+  const runtime = snapshot.runtime || {}
+  const db = snapshot.db || {}
+  $('monitoring').innerHTML = `
+    <div class="monitor-head ${snapshot.status === 'ok' ? 'ok' : 'warning'}">
+      <div>
+        <div class="monitor-status">${snapshot.status === 'ok' ? '系统正常' : '需要关注'}</div>
+        <p class="muted">更新时间：${escapeHtml(snapshot.generatedAt || '-')}</p>
+      </div>
+      <button id="monitorRefresh" type="button">刷新监控</button>
+    </div>
+    <div class="cards monitor-cards">
+      <div class="card"><div class="muted">数据库</div><div class="metric">${db.ok ? '正常' : '异常'}</div><p class="muted">${escapeHtml(db.type || '-')}</p></div>
+      <div class="card"><div class="muted">支付回调失败(24h)</div><div class="metric">${metrics.failedPayNotify24h || 0}</div><p class="muted">微信支付通知</p></div>
+      <div class="card"><div class="muted">退款回调失败(24h)</div><div class="metric">${metrics.failedRefundNotify24h || 0}</div><p class="muted">微信退款通知</p></div>
+      <div class="card"><div class="muted">待支付超30分钟</div><div class="metric">${metrics.pendingPaymentOver30m || 0}</div><p class="muted">需用户继续支付或取消</p></div>
+      <div class="card"><div class="muted">已支付待派单超30分钟</div><div class="metric">${metrics.paidPendingDispatchOver30m || 0}</div><p class="muted">需运营派单</p></div>
+    </div>
+    <div class="panel monitor-section">
+      <h2>当前告警</h2>
+      ${alerts.length ? `<ul class="alert-list">${alerts.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : '<p class="muted">暂无告警。</p>'}
+    </div>
+    <div class="panel monitor-section">
+      <h2>备份状态</h2>
+      <div class="kv-grid">
+        <p><strong>状态</strong><span>${backup.ok ? '正常' : '异常'}</span></p>
+        <p><strong>最近备份</strong><span>${escapeHtml(backup.createdAt || '-')}</span></p>
+        <p><strong>文件</strong><span>${escapeHtml(backup.file || backup.path || '-')}</span></p>
+        <p><strong>大小</strong><span>${formatBytes(backup.size)}</span></p>
+        <p><strong>SHA256</strong><span>${escapeHtml(backup.sha256 || '-')}</span></p>
+        <p><strong>目录</strong><span>${escapeHtml(backup.backupDir || '-')}</span></p>
+      </div>
+    </div>
+    <div class="panel monitor-section">
+      <h2>运行时</h2>
+      <div class="kv-grid">
+        <p><strong>环境</strong><span>${escapeHtml(runtime.nodeEnv || '-')}</span></p>
+        <p><strong>进程</strong><span>${runtime.pid || '-'}</span></p>
+        <p><strong>运行时长</strong><span>${runtime.uptimeSeconds || 0}s</span></p>
+        <p><strong>内存RSS</strong><span>${formatBytes(runtime.memory && runtime.memory.rss)}</span></p>
+        <p><strong>订单数</strong><span>${metrics.orderCount || 0}</span></p>
+        <p><strong>支付流水</strong><span>${metrics.paymentCount || 0}</span></p>
+      </div>
+    </div>
+  `
+  $('monitorRefresh').onclick = () => loadView()
 }
 
 function exportPayments(payments) {
@@ -711,7 +802,7 @@ async function refundPayment(paymentId) {
       method: 'POST',
       body: JSON.stringify({ amount, reason })
     })
-    alert(`已提交退款受理（支付单号：${result.id}，状态：${result.status}）`)
+    alert(`已提交微信退款（支付单号：${result.id}，状态：${result.status}）`)
     loadFinance()
   } catch (error) {
     alert(error.message)
@@ -875,6 +966,7 @@ async function loadView() {
     if (state.view === 'workers') renderWorkers(state.workers)
     if (state.view === 'products') renderProducts(await api('/api/admin/products'))
     if (state.view === 'finance') renderFinance(await api('/api/admin/payments'))
+    if (state.view === 'monitoring') renderMonitoring(await api('/api/admin/monitoring'))
     if (state.view === 'logs') loadLogs()
     if (state.view === 'admins') renderAdmins(await api('/api/admin/admin-users'))
   } catch (error) {
@@ -1117,6 +1209,24 @@ async function saveWorkerStatus(workerId) {
   loadView()
 }
 
+async function createWorker() {
+  await api('/api/admin/workers', {
+    method: 'POST',
+    body: JSON.stringify({
+      codeName: $('workerCodeName').value,
+      level: $('workerLevel').value,
+      status: $('workerStatus').value,
+      hourPrice: Number($('workerHourPrice').value || 0),
+      canBeSelected: $('workerStatus').value === '可接单',
+      platforms: ['端游'],
+      maps: ['全地图'],
+      serviceTypes: ['护航'],
+      difficulties: ['普通']
+    })
+  })
+  loadView()
+}
+
 async function saveProduct(productId) {
   const payload = {
     name: document.querySelector(`[data-product-name="${productId}"]`).value,
@@ -1132,6 +1242,22 @@ async function saveProduct(productId) {
     riskRule: document.querySelector(`[data-product-risk="${productId}"]`).value
   }
   await api(`/api/admin/products/${productId}`, { method: 'PUT', body: JSON.stringify(payload) })
+  loadView()
+}
+
+async function createProduct() {
+  await api('/api/admin/products', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: $('productName').value,
+      type: $('productType').value,
+      platform: $('productPlatform').value,
+      mode: '烽火地带',
+      price: Number($('productPrice').value || 0),
+      status: '下架',
+      allowWorkerSelection: true
+    })
+  })
   loadView()
 }
 

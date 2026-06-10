@@ -68,9 +68,11 @@
 
   <view class="bottom-safe"></view>
   <view class="fixed-bar">
-    <view class="ghost-btn" bindtap="service">联系客服</view>
-    <view class="ghost-btn" bindtap="chooseWorker">选择护航</view>
-    <button class="ghost-btn" open-type="share">分享</button>
-    <view class="primary-btn" bindtap="goCheckout">下单 ¥{{product.price}}</view>
+    <view class="fixed-actions">
+      <view class="ghost-btn action-btn" bindtap="service">客服</view>
+      <view class="ghost-btn action-btn" bindtap="chooseWorker">护航</view>
+      <button class="ghost-btn action-btn" open-type="share">分享</button>
+    </view>
+    <view class="primary-btn fixed-primary" bindtap="goCheckout">下单 ¥{{product.price}}</view>
   </view>
 </view>

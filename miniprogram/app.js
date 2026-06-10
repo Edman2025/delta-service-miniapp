@@ -1,24 +1,48 @@
-const { loginWithWechatCode } = require('./utils/api')
+const { loginWithWechatCode, getCurrentUser, clearAuthSession } = require('./utils/api')
 
 App({
   onLaunch() {
     this.setSafeAreaVars()
-    this.login()
+    const savedUser = getCurrentUser()
+    if (savedUser) {
+      this.globalData.user = savedUser
+    }
+    void this.login()
   },
   login() {
-    if (typeof wx.login !== 'function') return
-    wx.login({
-      success: res => {
-        if (!res.code) return
-        loginWithWechatCode(res.code)
-          .then(session => {
-            this.globalData.user = session.user
-          })
-          .catch(error => {
-            console.warn('wechat login failed', error)
-          })
-      }
+    if (typeof wx.login !== 'function') return Promise.resolve()
+    if (this._loginPromise) return this._loginPromise
+    this._loginPromise = new Promise((resolve, reject) => {
+      const finish = () => { this._loginPromise = null }
+      wx.login({
+        success: res => {
+          if (!res.code) {
+            const error = new Error('微信登录 code 获取失败')
+            finish()
+            reject(error)
+            return
+          }
+          loginWithWechatCode(res.code)
+            .then(session => {
+              this.globalData.user = session.user
+              finish()
+              resolve(session)
+            })
+            .catch(error => {
+              clearAuthSession()
+              console.warn('wechat login failed', error)
+              finish()
+              reject(error)
+            })
+        },
+        fail: error => {
+          clearAuthSession()
+          this._loginPromise = null
+          reject(error)
+        }
+      })
     })
+    return this._loginPromise
   },
   setSafeAreaVars() {
     const fallbackWindow = {
@@ -55,7 +79,7 @@ App({
   globalData: {
     user: {
       nickName: '先锋队员',
-      phone: '181****8327'
+      phone: ''
     }
   }
 })

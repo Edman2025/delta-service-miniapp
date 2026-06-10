@@ -76,10 +76,11 @@
   </view>
 
   <view class="pay-card panel">
-    <view class="pay-line"><text>商品金额</text><text>¥{{product.price}}</text></view>
+    <view class="pay-line"><text>商品金额</text><text>¥{{preview ? preview.productAmount : product.price}}</text></view>
     <view wx:if="{{selectedWorker}}" class="pay-line muted"><text>指定护航</text><text>{{selectedWorker.codeName}} · ¥{{selectedWorker.hourPrice}}/时</text></view>
-    <view class="pay-line muted"><text>优惠</text><text>¥0</text></view>
-    <view class="pay-line total"><text>{{reserveWorker ? '预约支付' : '实付金额'}}</text><text class="price">¥{{product.price}}</text></view>
+    <view class="pay-line muted"><text>优惠</text><text>¥{{preview ? preview.discountAmount : 0}}</text></view>
+    <view wx:if="{{preview}}" class="preview-notice {{preview.canPay ? '' : 'invalid'}}">{{preview.selectionNotice}}</view>
+    <view class="pay-line total"><text>{{reserveWorker ? '预约支付' : '实付金额'}}</text><text class="price">¥{{preview ? preview.payAmount : product.price}}</text></view>
     <view class="method">
       <view class="wechat-icon">微</view>
       <view>微信支付</view>
@@ -89,6 +90,6 @@
 
   <view class="bottom-safe"></view>
   <view class="pay-fixed">
-    <view class="primary-btn" bindtap="pay">{{reserveWorker ? '预约支付' : '微信支付'}} ¥{{product.price}}</view>
+    <view class="primary-btn {{preview && !preview.canPay ? 'disabled' : ''}}" bindtap="pay">{{previewing ? '校验中...' : reserveWorker ? '预约支付' : '微信支付'}} ¥{{preview ? preview.payAmount : product.price}}</view>
   </view>
 </view>

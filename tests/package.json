@@ -1,0 +1,93 @@
+{
+  "name": "delta-service-tests",
+  "version": "0.3.0",
+  "private": true,
+  "description": "P0 + P1 + P2 API 自动化测试（Jest + supertest）",
+  "scripts": {
+    "test": "jest --runInBand --forceExit",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage --runInBand --forceExit",
+    "test:coverage:html": "jest --coverage --coverageReporters=html --runInBand --forceExit",
+    "test:p0": "jest --runInBand --forceExit --testPathIgnorePatterns=p1 --testPathIgnorePatterns=p2 --testPathIgnorePatterns=edge --testPathIgnorePatterns=e2e --testPathIgnorePatterns=smoke",
+    "test:p1": "jest --runInBand --forceExit -t \"P1\"",
+    "test:p2": "jest --runInBand --forceExit -t \"P2\"",
+    "test:e2e": "scripts/run-e2e.sh",
+    "test:e2e:headed": "scripts/run-e2e.sh --headed",
+    "test:smoke": "node smoke/cross-service-smoke.js",
+    "test:auth": "jest --runInBand --forceExit auth",
+    "test:product": "jest --runInBand --forceExit product",
+    "test:worker": "jest --runInBand --forceExit worker",
+    "test:order": "jest --runInBand --forceExit order",
+    "test:order-p1": "jest --runInBand --forceExit order-p1",
+    "test:payment": "jest --runInBand --forceExit payment",
+    "test:refund": "jest --runInBand --forceExit refund",
+    "test:log": "jest --runInBand --forceExit log",
+    "test:log-p1": "jest --runInBand --forceExit log-p1",
+    "test:admin": "jest --runInBand --forceExit admin",
+    "test:admin-worker-p1": "jest --runInBand --forceExit admin-worker-p1",
+    "test:admin-product-p1": "jest --runInBand --forceExit admin-product-p1",
+    "test:admin-order-p1": "jest --runInBand --forceExit admin-order-p1",
+    "test:edge-p2": "jest --runInBand --forceExit edge-cases-p2",
+    "test:health": "jest --runInBand --forceExit health",
+    "test:miniapp": "jest --runInBand --forceExit miniprogram-e2e",
+    "test:miniapp:static": "jest --runInBand --forceExit miniprogram-e2e/static",
+    "test:miniapp:ide": "MINIAPP_RUN_AUTOMATOR=1 jest --runInBand --forceExit miniprogram-e2e/automator",
+    "test:pg": "jest --runInBand --forceExit store-pg",
+    "test:ui": "jest --runInBand --forceExit ui",
+    "test:ui:fidelity": "node ui/ui-fidelity-check.js",
+    "test:ui:visual": "playwright test e2e/ui-visual.spec.js",
+    "test:security": "node security/run-security-scan.js",
+    "test:security:audit": "npm audit --json --audit-level=high",
+    "test:all": "npm run test:coverage && npm run test:pg && npm run test:e2e && npm run test:smoke && npm run test:miniapp && npm run test:security"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.0",
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0"
+  },
+  "jest": {
+    "rootDir": "..",
+    "roots": [
+      "<rootDir>/tests",
+      "<rootDir>/server/src"
+    ],
+    "testEnvironment": "node",
+    "testMatch": [
+      "<rootDir>/tests/**/*.test.js",
+      "<rootDir>/tests/miniprogram-e2e/static.spec.js",
+      "<rootDir>/tests/miniprogram-e2e/automator.spec.js"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/tests/e2e/",
+      "/tests/smoke/",
+      "coverage-fill"
+    ],
+    "testTimeout": 10000,
+    "globalSetup": "<rootDir>/tests/setup/global-setup.js",
+    "globalTeardown": "<rootDir>/tests/setup/global-teardown.js",
+    "collectCoverageFrom": [
+      "server/src/**/*.js",
+      "!server/src/**/seed.js"
+    ],
+    "coverageDirectory": "<rootDir>/tests/coverage",
+    "coverageReporters": [
+      "text",
+      "lcov",
+      "html",
+      "json-summary"
+    ],
+    "coveragePathIgnorePatterns": [
+      "/node_modules/"
+    ],
+    "coverageProvider": "v8",
+    "coverageThreshold": {
+      "global": {
+        "branches": 60,
+        "functions": 55,
+        "lines": 50,
+        "statements": 50
+      }
+    }
+  }
+}

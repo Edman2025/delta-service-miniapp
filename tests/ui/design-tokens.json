@@ -1,0 +1,205 @@
+{
+  "meta": {
+    "name": "Delta Service 设计令牌 (Design Tokens)",
+    "version": "v2.0",
+    "source": "docs/ui-design-v2.md",
+    "lastUpdated": "2026-06-10"
+  },
+  "color": {
+    "background": {
+      "primary": "#060706",
+      "panel": "#11130f",
+      "panelSecondary": "#1a1d16",
+      "coal": "#090a08",
+      "olive": "#333824"
+    },
+    "accent": {
+      "green": "#b9f56d",
+      "greenText": "#caff80",
+      "greenMuted": "#a3a997",
+      "orange": "#f6b442",
+      "orangeLight": "#ffd37c",
+      "red": "#ff5f4f",
+      "warningRed": "#ff6b4a"
+    },
+    "text": {
+      "primary": "#f3f0df",
+      "secondary": "#d3ded8",
+      "muted": "#a3a997",
+      "navTitle": "#fff6d2",
+      "olive": "#59604f"
+    },
+    "border": {
+      "sand": "#c9bf91",
+      "line": "rgba(190, 205, 171, 0.22)"
+    }
+  },
+  "typography": {
+    "navTitle": {
+      "fontSizeRpx": 34,
+      "fontSizePx": 17,
+      "fontWeight": 950,
+      "lineHeight": 1
+    },
+    "heroTitle": {
+      "fontSizeRpx": 60,
+      "fontSizePx": 30,
+      "fontWeight": 950
+    },
+    "sectionTitle": {
+      "fontSizeRpx": 32,
+      "fontSizePx": 16,
+      "fontWeight": 700
+    },
+    "productName": {
+      "fontSizeRpx": 30,
+      "fontSizePx": 15,
+      "fontWeightMin": 850,
+      "fontWeightMax": 950
+    },
+    "body": {
+      "fontSizeRpx": 26,
+      "fontSizePx": 13,
+      "fontWeightMin": 750,
+      "fontWeightMax": 850
+    },
+    "caption": {
+      "fontSizeRpx": 22,
+      "fontSizePx": 11,
+      "fontWeightMin": 750,
+      "fontWeightMax": 800
+    },
+    "price": {
+      "fontSizeRpx": 40,
+      "fontSizePx": 20,
+      "fontWeight": 950
+    },
+    "priceLarge": {
+      "fontSizeRpx": 56,
+      "fontSizePx": 28,
+      "fontWeight": 950
+    }
+  },
+  "borderRadius": {
+    "card": {
+      "minPx": 3,
+      "maxPx": 8,
+      "targetRpx": 8
+    },
+    "button": {
+      "minPx": 3,
+      "maxPx": 4,
+      "targetRpx": 8
+    },
+    "pill": {
+      "minPx": 3,
+      "maxPx": 4,
+      "targetRpx": 5
+    },
+    "input": {
+      "minPx": 4,
+      "maxPx": 7,
+      "targetRpx": 8
+    },
+    "avatar": {
+      "targetRpx": 8
+    }
+  },
+  "spacing": {
+    "cardGap": {
+      "minPx": 12,
+      "maxPx": 14
+    },
+    "cardPadding": {
+      "minPx": 14,
+      "maxPx": 18
+    },
+    "sectionTitleMargin": {
+      "minPx": 20,
+      "maxPx": 24
+    },
+    "buttonHeightSmall": {
+      "px": 32,
+      "pxToPx": 34
+    },
+    "buttonHeightLarge": {
+      "px": 50
+    },
+    "panelMargin": 30
+  },
+  "componentRules": {
+    "nav": {
+      "heightRpx": 88,
+      "paddingTopRpx": 28,
+      "borderBottom": "1rpx solid rgba(201,191,145,.22)"
+    },
+    "sectionTitle": {
+      "hasLeadingBar": true,
+      "leadingBarWidthRpx": 8,
+      "leadingBarHeightRpx": 28,
+      "leadingBarColor": "#b9f56d"
+    },
+    "primaryBtn": {
+      "heightRpx": 76,
+      "borderRadiusRpx": 8,
+      "background": "linear-gradient(180deg, #d6ff85, #98d840)",
+      "textColor": "#111507"
+    },
+    "tabBar": {
+      "activeBeforeGradient": "linear-gradient(90deg, #f6b442, #b9f56d)",
+      "activeBeforeHeightRpx": 4
+    }
+  },
+  "rules": [
+    {
+      "id": "color.accent.green",
+      "description": "主强调色必须是 #b9f56d（荧光草绿），不允许使用青绿 #35D0A5",
+      "forbiddenRegex": "#35D0A5|35D0A5",
+      "severity": "high"
+    },
+    {
+      "id": "color.price",
+      "description": "价格色必须是 #f6b442 或 #ffd37c（橙色系）",
+      "allowedColors": ["#f6b442", "#ffd37c"],
+      "severity": "high"
+    },
+    {
+      "id": "color.background.primary",
+      "description": "主背景色必须是 #060706（v2 深墨绿黑）",
+      "expectedColor": "#060706",
+      "severity": "high"
+    },
+    {
+      "id": "borderRadius.card",
+      "description": "卡片圆角不应超过 8px",
+      "maxRpx": 16,
+      "severity": "medium"
+    },
+    {
+      "id": "typography.navTitle.weight",
+      "description": "导航标题字重应为 950（极端）",
+      "expectedWeight": 950,
+      "severity": "medium"
+    },
+    {
+      "id": "typography.price.weight",
+      "description": "价格字重应为 950",
+      "expectedWeight": 950,
+      "severity": "medium"
+    },
+    {
+      "id": "component.sectionTitle.leadingBar",
+      "description": "section-title 必须有左侧绿条 (::before)",
+      "severity": "medium"
+    },
+    {
+      "id": "component.tabBar.active",
+      "description": "tabBar active 必须有顶部渐变条",
+      "severity": "medium"
+    }
+  ],
+  "pageWhitelist": {
+    "ignoreRules": ["pages/category", "pages/home/main", "pages/index/index"],
+    "note": "首页/分类页为列表页，部分设计令牌规则不强制"
+  }
+}

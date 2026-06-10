@@ -1,3 +1,37 @@
+.orders-head {
+  min-height: 128rpx;
+  margin-bottom: 20rpx;
+  padding: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  background:
+    linear-gradient(110deg, rgba(14,16,11,.95) 0 56%, rgba(62,64,39,.76) 56% 72%, rgba(14,16,11,.96) 72%),
+    radial-gradient(circle at 82% 36%, rgba(246,180,66,.22), transparent 25%);
+}
+
+.orders-title {
+  margin-bottom: 8rpx;
+  color: #fff6d2;
+  font-size: 36rpx;
+  font-weight: 950;
+}
+
+.orders-radar {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 8rpx;
+  border: 1rpx solid rgba(185,245,109,.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #caff80;
+  background: rgba(0,0,0,.18);
+  font-size: 34rpx;
+  font-weight: 950;
+}
+
 .order-tabs {
   white-space: nowrap;
   margin-bottom: 22rpx;
@@ -10,15 +44,15 @@
   gap: 8rpx;
   padding: 0 22rpx;
   margin-right: 12rpx;
-  border-radius: 8rpx;
-  color: #8e9b94;
-  background: rgba(24,33,29,.92);
-  border: 1rpx solid rgba(142,155,148,.16);
+  border-radius: 6rpx;
+  color: #e8e1c2;
+  background: linear-gradient(180deg, rgba(48,52,35,.72), rgba(12,14,10,.75));
+  border: 1rpx solid rgba(201,191,145,.24);
 }
 
 .tab.active {
-  color: #061410;
-  background: #35d0a5;
+  color: #111507;
+  background: linear-gradient(180deg, #d6ff85, #98d840);
   font-weight: 800;
 }
 
@@ -38,13 +72,16 @@
 }
 
 .tab.active .tab-count {
-  color: #061410;
+  color: #111507;
   background: rgba(6,20,16,.18);
 }
 
 .order-card {
   padding: 24rpx;
   margin-bottom: 18rpx;
+  background:
+    linear-gradient(90deg, rgba(185,245,109,.07), rgba(14,16,11,.94) 24%, rgba(14,16,11,.94)),
+    linear-gradient(180deg, rgba(25,28,20,.94), rgba(11,13,9,.95));
 }
 
 .order-top {
@@ -56,12 +93,12 @@
   width: 118rpx;
   height: 118rpx;
   flex: 0 0 auto;
-  border-radius: 8rpx;
-  border: 1rpx solid rgba(53,208,165,.24);
+  border-radius: 7rpx;
+  border: 1rpx solid rgba(201,191,145,.24);
   background:
-    radial-gradient(circle at 62% 42%, rgba(53,208,165,.2), transparent 34%),
-    linear-gradient(135deg, #1d342e, #111815);
-  color: #35d0a5;
+    radial-gradient(circle at 62% 42%, rgba(185,245,109,.2), transparent 34%),
+    linear-gradient(135deg, #1d342e, #11130f);
+  color: #caff80;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -91,7 +128,8 @@
 
 .order-name {
   font-size: 30rpx;
-  font-weight: 800;
+  color: #fff6d2;
+  font-weight: 900;
   max-width: 330rpx;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -99,13 +137,13 @@
 }
 
 .status {
-  color: #35d0a5;
+  color: #caff80;
   font-size: 25rpx;
 }
 
 .order-line {
   margin-top: 16rpx;
-  color: #c6d1cb;
+  color: #e8e1c2;
   font-size: 25rpx;
 }
 
@@ -125,16 +163,16 @@
   border-radius: 6rpx;
   display: flex;
   align-items: center;
-  color: #061410;
-  background: #35d0a5;
+  color: #111507;
+  background: linear-gradient(180deg, #d6ff85, #98d840);
   font-size: 23rpx;
   font-weight: 700;
 }
 
 .small-btn.ghost {
-  color: #35d0a5;
-  background: rgba(53,208,165,.1);
-  border: 1rpx solid rgba(53,208,165,.24);
+  color: #caff80;
+  background: rgba(185,245,109,.08);
+  border: 1rpx solid rgba(185,245,109,.28);
 }
 
 .empty {
@@ -144,7 +182,7 @@
   align-items: center;
   justify-content: center;
   gap: 18rpx;
-  color: #8e9b94;
+  color: #a3a997;
 }
 
 .empty-icon {

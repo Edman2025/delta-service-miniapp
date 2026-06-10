@@ -1,0 +1,167 @@
+name: Delta Service Tests
+
+on:
+  push:
+    branches: [main, develop, release/*]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  jest:
+    name: Jest 单测 + 覆盖率
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: tests/package-lock.json
+      - name: 安装依赖
+        run: cd tests && npm ci
+      - name: 跑单测 + 覆盖率
+        run: cd tests && npm run test:coverage
+      - name: 上传覆盖率到 Codecov
+        uses: codecov/codecov-action@v3
+        if: always()
+        with:
+          directory: tests/coverage
+          flags: jest
+          fail_ci_if_error: false
+
+  postgres:
+    name: PostgreSQL 关系表路径
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: delta
+          POSTGRES_PASSWORD: delta
+          POSTGRES_DB: delta_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U delta -d delta_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: tests/package-lock.json
+      - name: 安装依赖
+        run: cd tests && npm ci
+      - name: 跑 PG/关系表测试
+        run: cd tests && npm run test:pg
+        env:
+          TEST_DATABASE_URL: postgres://delta:delta@127.0.0.1:5432/delta_test
+
+  playwright-e2e:
+    name: Playwright 后台 E2E
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: tests/package-lock.json
+      - name: 安装依赖
+        run: cd tests && npm ci
+      - name: 安装 Playwright Chromium
+        run: cd tests && npx playwright install chromium
+        timeout-minutes: 5
+      - name: 跑 E2E
+        run: cd tests && npm run test:e2e
+      - name: 上传 Playwright 报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: tests/playwright-report/
+          retention-days: 7
+
+  smoke:
+    name: 跨服务冒烟测试
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: tests/package-lock.json
+      - name: 安装依赖
+        run: cd tests && npm ci
+      - name: 跑冒烟测试
+        run: cd tests && npm run test:smoke
+
+  miniapp:
+    name: 小程序 E2E（静态断言）
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: tests/package-lock.json
+      - name: 安装依赖
+        run: cd tests && npm ci
+      - name: 小程序静态断言
+        run: cd tests && npm run test:miniapp:static
+
+  security:
+    name: 安全扫描
+    runs-on: macos-latest
+    timeout-minutes: 5
+    needs: jest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: tests/package-lock.json
+      - name: 安装依赖
+        run: cd tests && npm ci
+      - name: 安全扫描
+        run: cd tests && npm run test:security
+      - name: 上传安全报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-report
+          path: tests/security-report.json
+          retention-days: 30
+
+  all-tests:
+    name: 全部测试（一键执行）
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: tests/package-lock.json
+      - name: 安装依赖
+        run: cd tests && npm ci
+      - name: 安装 Playwright Chromium
+        run: cd tests && npx playwright install chromium
+        timeout-minutes: 5
+      - name: 全部测试
+        run: cd tests && npm run test:all

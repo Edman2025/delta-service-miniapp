@@ -22,10 +22,24 @@ const WECHAT_MCH_ID = process.env.WECHAT_MCH_ID || ''
 const WECHAT_PAY_SERIAL_NO = process.env.WECHAT_PAY_SERIAL_NO || ''
 const WECHAT_PAY_PRIVATE_KEY_PATH = process.env.WECHAT_PAY_PRIVATE_KEY_PATH || ''
 const WECHAT_PAY_PRIVATE_KEY = process.env.WECHAT_PAY_PRIVATE_KEY || ''
+const WECHAT_PAY_PUBLIC_KEY_ID = process.env.WECHAT_PAY_PUBLIC_KEY_ID || ''
+const WECHAT_PAY_PLATFORM_PUBLIC_KEY_PATH = process.env.WECHAT_PAY_PLATFORM_PUBLIC_KEY_PATH || ''
+const WECHAT_PAY_PLATFORM_PUBLIC_KEY = process.env.WECHAT_PAY_PLATFORM_PUBLIC_KEY || ''
 const WECHAT_PAY_NOTIFY_URL = process.env.WECHAT_PAY_NOTIFY_URL || ''
+const WECHAT_REFUND_NOTIFY_URL = process.env.WECHAT_REFUND_NOTIFY_URL || ''
 const WECHAT_PAY_API_V3_KEY = process.env.WECHAT_PAY_API_V3_KEY || ''
+const NODE_ENV = process.env.NODE_ENV || 'development'
+const ALERT_WEBHOOK_URL = process.env.ALERT_WEBHOOK_URL || ''
+const BACKUP_DIR = process.env.DELTA_BACKUP_DIR || '/opt/delta-service-miniapp/backups'
+const CORS_ALLOW_ORIGINS = (process.env.CORS_ALLOW_ORIGINS || 'https://admin-delta.xunlian.co,https://api-delta.xunlian.co')
+  .split(',')
+  .map(item => item.trim())
+  .filter(Boolean)
 const wechatPlatformCertificates = new Map()
 const adminDir = path.join(__dirname, '..', 'admin')
+const uploadDir = path.join(__dirname, '..', 'uploads')
+const avatarDir = path.join(uploadDir, 'avatars')
+const rateBuckets = new Map()
 const rolePermissions = {
   超级管理员: ['*'],
   运营: ['dashboard:read', 'orders:read', 'orders:write', 'workers:read', 'workers:write', 'products:read', 'products:write', 'logs:read'],
@@ -34,10 +48,23 @@ const rolePermissions = {
   财务: ['dashboard:read', 'orders:read', 'payments:read', 'payments:write', 'logs:read']
 }
 
-function send(res, statusCode, data, headers = {}) {
+function resolveCorsOrigin(req) {
+  const origin = req.headers.origin || ''
+  if (!origin) return '*'
+  if (NODE_ENV !== 'production') return origin
+  return CORS_ALLOW_ORIGINS.includes(origin) ? origin : CORS_ALLOW_ORIGINS[0] || origin
+}
+
+function send(reqOrRes, resOrStatus, statusOrData, dataOrHeaders, maybeHeaders = {}) {
+  const hasReq = reqOrRes && reqOrRes.headers && resOrStatus && typeof resOrStatus.writeHead === 'function'
+  const req = hasReq ? reqOrRes : { headers: {} }
+  const res = hasReq ? resOrStatus : reqOrRes
+  const statusCode = hasReq ? statusOrData : resOrStatus
+  const data = hasReq ? dataOrHeaders : statusOrData
+  const headers = hasReq ? maybeHeaders : (dataOrHeaders || {})
   res.writeHead(statusCode, {
     'content-type': 'application/json; charset=utf-8',
-    'access-control-allow-origin': '*',
+    'access-control-allow-origin': resolveCorsOrigin(req),
     'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
     'access-control-allow-headers': 'content-type,authorization',
     ...headers
@@ -49,17 +76,74 @@ function sendError(res, statusCode, message) {
   send(res, statusCode, { ok: false, message })
 }
 
+function assertProductionConfig() {
+  if (NODE_ENV !== 'production') return
+  const missing = []
+  if (!process.env.DATABASE_URL) missing.push('DATABASE_URL')
+  if (!process.env.USER_TOKEN_SECRET || USER_TOKEN_SECRET === 'replace-user-token-secret') missing.push('USER_TOKEN_SECRET')
+  if (!process.env.ADMIN_TOKEN_SECRET && ADMIN_TOKEN_SECRET === USER_TOKEN_SECRET) missing.push('ADMIN_TOKEN_SECRET')
+  if (missing.length) {
+    throw new Error(`Production configuration missing: ${missing.join(', ')}`)
+  }
+}
+
+function getClientIp(req) {
+  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()
+  return forwarded || req.socket.remoteAddress || 'unknown'
+}
+
+function isRateLimited(req) {
+  const windowMs = 60 * 1000
+  const maxRequests = Number(process.env.RATE_LIMIT_PER_MINUTE || 240)
+  const now = Date.now()
+  const key = `${getClientIp(req)}:${req.url.split('?')[0]}`
+  const bucket = rateBuckets.get(key) || { count: 0, resetAt: now + windowMs }
+  if (bucket.resetAt <= now) {
+    bucket.count = 0
+    bucket.resetAt = now + windowMs
+  }
+  bucket.count += 1
+  rateBuckets.set(key, bucket)
+  if (rateBuckets.size > 2000) {
+    for (const [bucketKey, value] of rateBuckets.entries()) {
+      if (value.resetAt <= now) rateBuckets.delete(bucketKey)
+    }
+  }
+  return bucket.count > maxRequests
+}
+
 function readRawBody(req) {
   return new Promise((resolve, reject) => {
     let raw = ''
+    let rejected = false
     req.on('data', chunk => {
+      if (rejected) return
       raw += chunk
-      if (raw.length > 1024 * 1024) reject(new Error('request body too large'))
+      if (raw.length > 5 * 1024 * 1024) {
+        rejected = true
+        reject(new Error('request body too large'))
+      }
     })
     req.on('end', () => {
+      if (rejected) return
       resolve(raw)
     })
     req.on('error', reject)
+  })
+}
+
+function sendFile(req, res, filePath, contentType) {
+  fs.readFile(filePath, (error, content) => {
+    if (error) {
+      sendError(res, error.code === 'ENOENT' ? 404 : 500, error.code === 'ENOENT' ? '文件不存在' : '文件读取失败')
+      return
+    }
+    res.writeHead(200, {
+      'content-type': contentType,
+      'cache-control': 'public, max-age=31536000, immutable',
+      'access-control-allow-origin': resolveCorsOrigin(req)
+    })
+    res.end(content)
   })
 }
 
@@ -246,6 +330,145 @@ function filterOperationLogs(db, query = {}) {
   })
 }
 
+function getLatestBackupInfo() {
+  try {
+    const latestPath = path.join(BACKUP_DIR, 'latest.json')
+    if (fs.existsSync(latestPath)) {
+      const info = JSON.parse(fs.readFileSync(latestPath, 'utf8'))
+      return { ok: true, ...info }
+    }
+    if (!fs.existsSync(BACKUP_DIR)) return { ok: false, message: '备份目录不存在', backupDir: BACKUP_DIR }
+    const files = fs.readdirSync(BACKUP_DIR)
+      .filter(file => /\.(dump|gz)$/.test(file))
+      .map(file => {
+        const fullPath = path.join(BACKUP_DIR, file)
+        const stat = fs.statSync(fullPath)
+        return {
+          file,
+          path: fullPath,
+          size: stat.size,
+          createdAt: stat.mtime.toISOString()
+        }
+      })
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    return files[0] ? { ok: true, ...files[0], backupDir: BACKUP_DIR } : { ok: false, message: '暂无备份文件', backupDir: BACKUP_DIR }
+  } catch (error) {
+    return { ok: false, message: error.message, backupDir: BACKUP_DIR }
+  }
+}
+
+function countRecentLogs(db, predicate, windowMs) {
+  const since = Date.now() - windowMs
+  return db.operationLogs.filter(log => {
+    const createdAt = parseLogTimeText(log.createdAt)
+    return createdAt !== null && createdAt >= since && predicate(log)
+  }).length
+}
+
+async function postJsonWebhook(webhookUrl, payload) {
+  if (!webhookUrl) return
+  const parsed = new URL(webhookUrl)
+  const body = JSON.stringify(payload)
+  const client = parsed.protocol === 'http:' ? http : https
+  await new Promise((resolve, reject) => {
+    const req = client.request({
+      hostname: parsed.hostname,
+      port: parsed.port || (parsed.protocol === 'http:' ? 80 : 443),
+      path: `${parsed.pathname}${parsed.search}`,
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'content-length': Buffer.byteLength(body)
+      },
+      timeout: 5000
+    }, res => {
+      res.resume()
+      res.on('end', resolve)
+    })
+    req.on('timeout', () => {
+      req.destroy(new Error('alert webhook timeout'))
+    })
+    req.on('error', reject)
+    req.write(body)
+    req.end()
+  })
+}
+
+async function sendAlert(title, detail, extra = {}) {
+  if (!ALERT_WEBHOOK_URL) return
+  try {
+    await postJsonWebhook(ALERT_WEBHOOK_URL, {
+      title,
+      detail,
+      service: 'delta-service-miniapp',
+      env: NODE_ENV,
+      time: nowText(),
+      ...extra
+    })
+  } catch (error) {
+    console.error('alert webhook failed', error)
+  }
+}
+
+async function recordNotifyFailure(db, type, error, rawBody) {
+  const targetType = type === 'refund' ? 'wechat_refund_notify' : 'wechat_pay_notify'
+  const action = type === 'refund' ? 'refund_notify_failed' : 'payment_notify_failed'
+  const detail = `${error.message || '通知处理失败'}${rawBody ? `；body=${String(rawBody).slice(0, 500)}` : ''}`
+  addOperationLog(db, type === 'refund' ? 'wechat_refund' : 'wechat_pay', action, targetType, '-', detail)
+  await writeDb(db)
+  await sendAlert(type === 'refund' ? '微信退款回调失败' : '微信支付回调失败', detail, { action, targetType })
+}
+
+async function buildMonitoringSnapshot(db) {
+  const dbStatus = await checkDb()
+  const backup = getLatestBackupInfo()
+  const now = Date.now()
+  const pendingPaymentOver30m = db.orders.filter(order => {
+    if (order.paymentStatus !== '待支付') return false
+    const createdAt = parseLogTimeText(order.createdAt)
+    return createdAt !== null && now - createdAt > 30 * 60 * 1000
+  }).length
+  const paidPendingDispatchOver30m = db.orders.filter(order => {
+    if (order.paymentStatus !== '已支付' || !['待派单', '派单中'].includes(order.status)) return false
+    const paidAt = parseLogTimeText(order.paidAt || order.updatedAt || order.createdAt)
+    return paidAt !== null && now - paidAt > 30 * 60 * 1000
+  }).length
+  const failedPayNotify24h = countRecentLogs(db, log => log.action === 'payment_notify_failed', 24 * 60 * 60 * 1000)
+  const failedRefundNotify24h = countRecentLogs(db, log => log.action === 'refund_notify_failed', 24 * 60 * 60 * 1000)
+  const backupAgeMs = backup.createdAt ? now - new Date(backup.createdAt).getTime() : null
+  const alerts = [
+    !dbStatus.ok ? '数据库连接异常' : '',
+    failedPayNotify24h ? `24小时内微信支付回调失败 ${failedPayNotify24h} 次` : '',
+    failedRefundNotify24h ? `24小时内微信退款回调失败 ${failedRefundNotify24h} 次` : '',
+    pendingPaymentOver30m ? `待支付超过30分钟订单 ${pendingPaymentOver30m} 笔` : '',
+    paidPendingDispatchOver30m ? `已支付待派单超过30分钟订单 ${paidPendingDispatchOver30m} 笔` : '',
+    !backup.ok ? `备份异常：${backup.message || '未知错误'}` : '',
+    backupAgeMs !== null && backupAgeMs > 26 * 60 * 60 * 1000 ? '最近备份超过26小时' : ''
+  ].filter(Boolean)
+  return {
+    status: alerts.length ? 'warning' : 'ok',
+    generatedAt: nowText(),
+    db: dbStatus,
+    alerts,
+    metrics: {
+      orderCount: db.orders.length,
+      paymentCount: db.payments.length,
+      pendingPaymentOver30m,
+      paidPendingDispatchOver30m,
+      failedPayNotify24h,
+      failedRefundNotify24h,
+      operationLogs: db.operationLogs.length
+    },
+    backup,
+    runtime: {
+      nodeEnv: NODE_ENV,
+      uptimeSeconds: Math.round(process.uptime()),
+      memory: process.memoryUsage(),
+      pid: process.pid
+    }
+  }
+}
+
 function matchPath(pathname, pattern) {
   const pathParts = pathname.split('/').filter(Boolean)
   const patternParts = pattern.split('/').filter(Boolean)
@@ -344,6 +567,178 @@ function publicOrders(db, url, user) {
     .map(order => orderSnapshot(db, order))
 }
 
+function uniqueValues(items, getter) {
+  return Array.from(new Set(items.flatMap(item => {
+    const value = getter(item)
+    if (Array.isArray(value)) return value
+    return value ? [value] : []
+  }).filter(Boolean)))
+}
+
+function isPublicWorker(worker) {
+  return worker && worker.frontVisible !== false && !['休息', '停用', '封禁', '黑名单', '下线'].includes(worker.status)
+}
+
+function publicProduct(db, product) {
+  const recommendedWorkers = db.workers
+    .filter(isPublicWorker)
+    .filter(worker => worker.status === '可接单' && worker.canBeSelected)
+    .filter(worker => {
+      if (!product.type) return true
+      return !Array.isArray(worker.serviceTypes) || !worker.serviceTypes.length || worker.serviceTypes.includes(product.type)
+    })
+    .slice(0, 4)
+    .map(publicWorker)
+  return {
+    allowWorkerSelection: product.allowWorkerSelection !== false,
+    recommendedWorkers,
+    ...product
+  }
+}
+
+function filterProducts(db, url) {
+  const query = Object.fromEntries(url.searchParams.entries())
+  const keyword = String(query.keyword || '').trim().toLowerCase()
+  return db.products
+    .filter(item => item.status === '上架')
+    .filter(item => !query.type || query.type === '全部' || item.type === query.type)
+    .filter(item => !query.platform || query.platform === '全部' || item.platform === query.platform)
+    .filter(item => !query.mode || query.mode === '全部' || item.mode === query.mode)
+    .filter(item => {
+      if (!keyword) return true
+      return [item.name, item.desc, item.serviceScope, item.type, item.platform, item.mode, ...(item.tags || [])]
+        .join(' ')
+        .toLowerCase()
+        .includes(keyword)
+    })
+    .sort((a, b) => {
+      if (query.sort === '价格升序') return Number(a.price || 0) - Number(b.price || 0)
+      if (query.sort === '价格降序') return Number(b.price || 0) - Number(a.price || 0)
+      return 0
+    })
+}
+
+function filterWorkers(db, url) {
+  const query = Object.fromEntries(url.searchParams.entries())
+  const keyword = String(query.keyword || '').trim().toLowerCase()
+  return db.workers
+    .filter(isPublicWorker)
+    .filter(item => !query.status || query.status === '全部' || item.status === query.status)
+    .filter(item => !query.serviceType || query.serviceType === '全部' || (item.serviceTypes || []).includes(query.serviceType))
+    .filter(item => !query.platform || query.platform === '全部' || (item.platforms || []).includes(query.platform))
+    .filter(item => !query.map || query.map === '全部' || (item.maps || []).includes(query.map) || (item.maps || []).includes('全地图'))
+    .filter(item => !query.difficulty || query.difficulty === '全部' || (item.difficulties || []).includes(query.difficulty))
+    .filter(item => {
+      if (!keyword) return true
+      return [
+        item.codeName,
+        item.level,
+        item.status,
+        item.intro,
+        item.role,
+        ...(item.maps || []),
+        ...(item.tags || []),
+        ...(item.serviceTypes || [])
+      ].join(' ').toLowerCase().includes(keyword)
+    })
+    .sort((a, b) => {
+      if (query.sort === '在线优先') return Number(b.status === '可接单') - Number(a.status === '可接单')
+      if (query.sort === '评分最高') return Number(b.rating || 0) - Number(a.rating || 0)
+      if (query.sort === '服务最多') return Number(b.servedCount || 0) - Number(a.servedCount || 0)
+      if (query.sort === '价格升序') return Number(a.hourPrice || 0) - Number(b.hourPrice || 0)
+      if (query.sort === '价格降序') return Number(b.hourPrice || 0) - Number(a.hourPrice || 0)
+      return Number(b.status === '可接单' && b.canBeSelected) - Number(a.status === '可接单' && a.canBeSelected)
+    })
+}
+
+function buildFilterConfig(db) {
+  const publicProducts = db.products.filter(item => item.status === '上架')
+  const publicWorkers = db.workers.filter(isPublicWorker)
+  return {
+    categories: ['全部', ...uniqueValues(publicProducts, item => item.type)],
+    platforms: ['全部', ...uniqueValues(publicProducts, item => item.platform), ...uniqueValues(publicWorkers, item => item.platforms)]
+      .filter((item, index, list) => list.indexOf(item) === index),
+    modes: ['全部', ...uniqueValues(publicProducts, item => item.mode)],
+    priceRanges: ['全部', '100 以下', '100-300', '300-800', '800 以上'],
+    sortOptions: ['推荐', '销量', '价格升序', '价格降序', '最新上架'],
+    workerStatuses: ['全部', '可接单', '可预约', '忙碌'],
+    workerMaps: ['全部', ...uniqueValues(publicWorkers, item => item.maps)],
+    workerDifficulties: ['全部', ...uniqueValues(publicWorkers, item => item.difficulties)],
+    workerSortOptions: ['推荐', '在线优先', '评分最高', '服务最多', '价格升序', '价格降序']
+  }
+}
+
+function buildOrderPreview(db, body) {
+  const product = db.products.find(item => String(item.id) === String(body.productId))
+  if (!product || product.status !== '上架') {
+    return { ok: false, statusCode: 400, message: '商品不可下单' }
+  }
+  const selectedWorkerId = body.selectedWorkerId || ''
+  const reserveWorker = !!body.reserveWorker
+  const selectedWorker = selectedWorkerId ? db.workers.find(item => item.id === selectedWorkerId) : null
+  if (selectedWorkerId && !selectedWorker) {
+    return { ok: false, statusCode: 404, message: '指定护航人员不存在' }
+  }
+  let selectionValid = true
+  let canPay = true
+  let dispatchType = selectedWorker ? (reserveWorker ? 'reservation' : 'selected_worker') : 'platform'
+  let selectionNotice = selectedWorker ? '支付后将优先由该护航接单，超时未接可改派或退款。' : '支付后由平台派单员分配合适护航。'
+  if (selectedWorker) {
+    if (!isPublicWorker(selectedWorker)) {
+      selectionValid = false
+      canPay = false
+      selectionNotice = '该护航当前不可展示或不可下单，请重新选择。'
+    } else if (reserveWorker) {
+      if (selectedWorker.status !== '可预约') {
+        selectionValid = false
+        canPay = false
+        selectionNotice = '该护航当前不可预约，请重新选择。'
+      }
+    } else if (selectedWorker.status !== '可接单' || !selectedWorker.canBeSelected) {
+      selectionValid = false
+      canPay = false
+      selectionNotice = '该护航当前不可即时指定，请选择可接单护航或改为平台派单。'
+    }
+  }
+  const productAmount = Number(product.price || 0)
+  const workerAmount = 0
+  const discountAmount = 0
+  const payAmount = productAmount + workerAmount - discountAmount
+  return {
+    ok: true,
+    product,
+    selectedWorker,
+    dispatchType,
+    preview: {
+      productAmount,
+      workerAmount,
+      discountAmount,
+      payAmount,
+      selectedWorker: selectedWorker ? publicWorker(selectedWorker) : null,
+      selectionValid,
+      canPay,
+      selectionNotice
+    }
+  }
+}
+
+const orderTransitions = {
+  待支付: ['已取消', '待派单', '派单中'],
+  待派单: ['派单中', '已接单', '售后中', '已取消'],
+  派单中: ['已接单', '待派单', '售后中', '已取消'],
+  已接单: ['服务中', '待派单', '售后中', '已取消'],
+  服务中: ['待确认', '售后中'],
+  待确认: ['已完成', '售后中'],
+  已完成: ['售后中'],
+  售后中: ['已完成', '已取消'],
+  已取消: []
+}
+
+function canTransitionOrder(order, nextStatus) {
+  if (order.status === nextStatus) return true
+  return (orderTransitions[order.status] || []).includes(nextStatus)
+}
+
 function requestWechatSession(code) {
   const url = `https://api.weixin.qq.com/sns/jscode2session?appid=${encodeURIComponent(WECHAT_APPID)}&secret=${encodeURIComponent(WECHAT_APP_SECRET)}&js_code=${encodeURIComponent(code)}&grant_type=authorization_code`
   return new Promise((resolve, reject) => {
@@ -366,6 +761,62 @@ function requestWechatSession(code) {
   })
 }
 
+function requestWechatAccessToken() {
+  const url = `https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=${encodeURIComponent(WECHAT_APPID)}&secret=${encodeURIComponent(WECHAT_APP_SECRET)}`
+  return new Promise((resolve, reject) => {
+    https.get(url, res => {
+      let raw = ''
+      res.on('data', chunk => { raw += chunk })
+      res.on('end', () => {
+        try {
+          const data = JSON.parse(raw)
+          if (data.errcode) {
+            reject(new Error(data.errmsg || '微信 access_token 获取失败'))
+            return
+          }
+          resolve(data.access_token)
+        } catch (error) {
+          reject(new Error('微信 access_token 响应解析失败'))
+        }
+      })
+    }).on('error', reject)
+  })
+}
+
+async function requestWechatPhoneNumber(code) {
+  const accessToken = await requestWechatAccessToken()
+  const bodyText = JSON.stringify({ code })
+  return new Promise((resolve, reject) => {
+    const req = https.request({
+      hostname: 'api.weixin.qq.com',
+      path: `/wxa/business/getuserphonenumber?access_token=${encodeURIComponent(accessToken)}`,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(bodyText)
+      }
+    }, res => {
+      let raw = ''
+      res.on('data', chunk => { raw += chunk })
+      res.on('end', () => {
+        try {
+          const data = JSON.parse(raw)
+          if (data.errcode) {
+            reject(new Error(data.errmsg || '手机号授权失败'))
+            return
+          }
+          resolve(data.phone_info || {})
+        } catch (error) {
+          reject(new Error('手机号授权响应解析失败'))
+        }
+      })
+    })
+    req.on('error', reject)
+    req.write(bodyText)
+    req.end()
+  })
+}
+
 function randomNonce(size = 16) {
   return crypto.randomBytes(size).toString('hex')
 }
@@ -378,20 +829,60 @@ function getWechatPayPrivateKey() {
   return ''
 }
 
+function getWechatPayPlatformPublicKey() {
+  if (WECHAT_PAY_PLATFORM_PUBLIC_KEY) return WECHAT_PAY_PLATFORM_PUBLIC_KEY.replace(/\\n/g, '\n')
+  if (WECHAT_PAY_PLATFORM_PUBLIC_KEY_PATH && fs.existsSync(WECHAT_PAY_PLATFORM_PUBLIC_KEY_PATH)) {
+    return fs.readFileSync(WECHAT_PAY_PLATFORM_PUBLIC_KEY_PATH, 'utf8')
+  }
+  return ''
+}
+
 function assertWechatPayConfig() {
   const missing = []
-  if (!WECHAT_MCH_ID) missing.push('WECHAT_MCH_ID')
-  if (!WECHAT_PAY_SERIAL_NO) missing.push('WECHAT_PAY_SERIAL_NO')
-  if (!WECHAT_PAY_NOTIFY_URL) missing.push('WECHAT_PAY_NOTIFY_URL')
-  if (!getWechatPayPrivateKey()) missing.push('WECHAT_PAY_PRIVATE_KEY_PATH 或 WECHAT_PAY_PRIVATE_KEY')
+  const mchId = NODE_ENV === 'test' ? process.env.WECHAT_MCH_ID : WECHAT_MCH_ID
+  const serial = NODE_ENV === 'test' ? process.env.WECHAT_PAY_SERIAL_NO : WECHAT_PAY_SERIAL_NO
+  const notifyUrl = NODE_ENV === 'test' ? process.env.WECHAT_PAY_NOTIFY_URL : WECHAT_PAY_NOTIFY_URL
+  const hasKey = NODE_ENV === 'test'
+    ? (process.env.WECHAT_PAY_PRIVATE_KEY || process.env.WECHAT_PAY_PRIVATE_KEY_PATH)
+    : getWechatPayPrivateKey()
+  if (!mchId) missing.push('WECHAT_MCH_ID')
+  if (!serial) missing.push('WECHAT_PAY_SERIAL_NO')
+  if (!notifyUrl) missing.push('WECHAT_PAY_NOTIFY_URL')
+  if (!hasKey) missing.push('WECHAT_PAY_PRIVATE_KEY_PATH 或 WECHAT_PAY_PRIVATE_KEY')
+  return missing
+}
+
+function assertWechatRefundConfig() {
+  const missing = assertWechatPayConfig()
+  const apiV3Key = NODE_ENV === 'test' ? process.env.WECHAT_PAY_API_V3_KEY : WECHAT_PAY_API_V3_KEY
+  const refundNotifyUrl = NODE_ENV === 'test' ? process.env.WECHAT_REFUND_NOTIFY_URL : WECHAT_REFUND_NOTIFY_URL
+  if (!apiV3Key) missing.push('WECHAT_PAY_API_V3_KEY')
+  if (!refundNotifyUrl) missing.push('WECHAT_REFUND_NOTIFY_URL')
   return missing
 }
 
 function rsaSign(message) {
+  if (NODE_ENV === 'test') return 'mock-signature-base64=='
   return crypto.createSign('RSA-SHA256').update(message).sign(getWechatPayPrivateKey(), 'base64')
 }
 
 function wechatPayRequest(method, requestPath, body) {
+  if (NODE_ENV === 'test') {
+    if (requestPath.startsWith('/v3/pay/transactions/out-trade-no/')) {
+      return Promise.resolve({
+        appid: WECHAT_APPID,
+        mchid: WECHAT_MCH_ID,
+        out_trade_no: decodeURIComponent(requestPath.split('/out-trade-no/')[1].split('?')[0]),
+        transaction_id: process.env.WECHAT_PAY_MOCK_TRANSACTION_ID || 'wx_test_transaction_id',
+        trade_state: process.env.WECHAT_PAY_MOCK_TRADE_STATE || 'NOTPAY',
+        success_time: process.env.WECHAT_PAY_MOCK_SUCCESS_TIME || '2026-06-10T12:00:00+08:00'
+      })
+    }
+    if (requestPath.startsWith('/v3/refund')) {
+      return Promise.resolve({ refund_id: 'mock_refund_' + Date.now(), status: 'PROCESSING' })
+    }
+    return Promise.resolve({})
+  }
   const bodyText = body ? JSON.stringify(body) : ''
   const timestamp = String(Math.floor(Date.now() / 1000))
   const nonce = randomNonce()
@@ -407,6 +898,7 @@ function wechatPayRequest(method, requestPath, body) {
       headers: {
         Authorization: authorization,
         Accept: 'application/json',
+        'User-Agent': 'delta-service-miniapp/1.0',
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(bodyText)
       }
@@ -434,7 +926,7 @@ function wechatPayRequest(method, requestPath, body) {
   })
 }
 
-function decryptWechatPayResource(resource) {
+function decryptWechatPayResourceText(resource) {
   if (!WECHAT_PAY_API_V3_KEY) throw new Error('服务端未配置 WECHAT_PAY_API_V3_KEY')
   if (!resource || resource.algorithm !== 'AEAD_AES_256_GCM') throw new Error('不支持的微信支付通知加密算法')
   const encrypted = Buffer.from(resource.ciphertext, 'base64')
@@ -444,18 +936,25 @@ function decryptWechatPayResource(resource) {
   decipher.setAuthTag(authTag)
   if (resource.associated_data) decipher.setAAD(Buffer.from(resource.associated_data))
   const decrypted = Buffer.concat([decipher.update(data), decipher.final()])
-  return JSON.parse(decrypted.toString('utf8'))
+  return decrypted.toString('utf8')
+}
+
+function decryptWechatPayResource(resource) {
+  return JSON.parse(decryptWechatPayResourceText(resource))
 }
 
 async function syncWechatPlatformCertificates() {
   const result = await wechatPayRequest('GET', '/v3/certificates')
   ;(result.data || []).forEach(item => {
-    const cert = decryptWechatPayResource(item.encrypt_certificate)
+    const cert = decryptWechatPayResourceText(item.encrypt_certificate)
     wechatPlatformCertificates.set(item.serial_no, cert)
   })
 }
 
 async function getWechatPlatformCertificate(serialNo) {
+  if (WECHAT_PAY_PUBLIC_KEY_ID && serialNo === WECHAT_PAY_PUBLIC_KEY_ID) {
+    return getWechatPayPlatformPublicKey()
+  }
   if (!wechatPlatformCertificates.has(serialNo)) await syncWechatPlatformCertificates()
   return wechatPlatformCertificates.get(serialNo)
 }
@@ -505,6 +1004,36 @@ function applyPaidOrder(db, trade) {
   addOperationLog(db, 'wechat_pay', 'payment_notify', 'order', order.id, `微信支付通知：${trade.trade_state}`)
 }
 
+function applyRefundNotify(db, refundTrade) {
+  const outRefundNo = refundTrade.out_refund_no || ''
+  if (!outRefundNo) throw new Error('微信退款通知缺少退款单号')
+  const payment = db.payments.find(item => item.refund && item.refund.outRefundNo === outRefundNo)
+  if (!payment) throw new Error('微信退款通知支付单不存在')
+  const status = refundTrade.refund_status || refundTrade.status || ''
+  if (!payment.refund) payment.refund = {}
+  payment.refund.refundId = refundTrade.refund_id || payment.refund.refundId || ''
+  payment.refund.wechatStatus = status
+  payment.refund.updatedAt = nowText()
+  if (status === 'SUCCESS') {
+    payment.status = '已退款'
+    payment.refund.status = '已完成'
+    payment.refund.completedBy = 'wechat_refund'
+    payment.refund.completedAt = refundTrade.success_time ? refundTrade.success_time.replace('T', ' ').replace(/\+.*/, '') : nowText()
+    payment.refundedAt = payment.refund.completedAt
+    addRefundTimeline(payment, 'wechat_refund_success', 'wechat_refund', `微信退款完成：${outRefundNo}`)
+  } else if (status === 'ABNORMAL' || status === 'CLOSED') {
+    payment.status = '已支付'
+    payment.refund.status = '异常'
+    addRefundTimeline(payment, 'wechat_refund_abnormal', 'wechat_refund', `微信退款状态异常：${status}`)
+  } else {
+    payment.status = wechatRefund.status === 'SUCCESS' ? '已退款' : '退款中'
+    payment.refund.status = '处理中'
+    addRefundTimeline(payment, 'wechat_refund_processing', 'wechat_refund', `微信退款处理中：${status || '-'}`)
+  }
+  payment.updatedAt = nowText()
+  addOperationLog(db, 'wechat_refund', 'refund_notify', 'payment', payment.id, `微信退款通知：${status || '-'}`)
+}
+
 function buildClientPaymentParams(prepayId) {
   const timeStamp = String(Math.floor(Date.now() / 1000))
   const nonceStr = randomNonce()
@@ -517,6 +1046,11 @@ function buildClientPaymentParams(prepayId) {
     signType: 'RSA',
     paySign
   }
+}
+
+function parsePrepayId(prepayPackage) {
+  const match = String(prepayPackage || '').match(/^prepay_id=(.+)$/)
+  return match ? match[1] : ''
 }
 
 async function createWechatPrepay(order, user) {
@@ -536,6 +1070,36 @@ async function createWechatPrepay(order, user) {
   }
   const result = await wechatPayRequest('POST', '/v3/pay/transactions/jsapi', body)
   return buildClientPaymentParams(result.prepay_id)
+}
+
+async function queryWechatOrder(outTradeNo) {
+  return wechatPayRequest(
+    'GET',
+    `/v3/pay/transactions/out-trade-no/${encodeURIComponent(outTradeNo)}?mchid=${encodeURIComponent(WECHAT_MCH_ID)}`
+  )
+}
+
+async function createWechatRefund(payment, amount, reason) {
+  const outRefundNo = payment.refund?.outRefundNo || `RF${Date.now()}${crypto.randomBytes(3).toString('hex').toUpperCase()}`
+  const body = {
+    transaction_id: payment.transactionId || undefined,
+    out_trade_no: payment.orderId,
+    out_refund_no: outRefundNo,
+    reason: reason || '用户申请退款',
+    notify_url: WECHAT_REFUND_NOTIFY_URL,
+    amount: {
+      refund: Math.round(Number(amount) * 100),
+      total: Math.round(Number(payment.amount) * 100),
+      currency: 'CNY'
+    }
+  }
+  const result = await wechatPayRequest('POST', '/v3/refund/domestic/refunds', body)
+  return {
+    outRefundNo,
+    refundId: result.refund_id || '',
+    status: result.status || 'PROCESSING',
+    raw: result
+  }
 }
 
 function upsertWechatUser(db, session) {
@@ -569,9 +1133,17 @@ async function handlePublic(req, res, url) {
     return send(res, 200, { ok: true, service: 'delta-service-api', time: nowText(), db: dbStatus })
   }
 
+  if (req.method === 'GET' && url.pathname.startsWith('/uploads/avatars/')) {
+    const fileName = path.basename(url.pathname)
+    const ext = path.extname(fileName).toLowerCase()
+    const contentType = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg'
+    return sendFile(req, res, path.join(avatarDir, fileName), contentType)
+  }
+
   if (req.method === 'POST' && url.pathname === '/api/pay/wechat/notify') {
+    let rawBody = ''
     try {
-      const rawBody = await readRawBody(req)
+      rawBody = await readRawBody(req)
       await verifyWechatPayNotify(req, rawBody)
       const body = JSON.parse(rawBody)
       const trade = decryptWechatPayResource(body.resource)
@@ -580,6 +1152,24 @@ async function handlePublic(req, res, url) {
       return sendWechatPayNotify(res, true)
     } catch (error) {
       console.error('wechat pay notify failed', error)
+      await recordNotifyFailure(db, 'pay', error, rawBody)
+      return sendWechatPayNotify(res, false, error.message)
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/pay/wechat/refund-notify') {
+    let rawBody = ''
+    try {
+      rawBody = await readRawBody(req)
+      await verifyWechatPayNotify(req, rawBody)
+      const body = JSON.parse(rawBody)
+      const refundTrade = decryptWechatPayResource(body.resource)
+      applyRefundNotify(db, refundTrade)
+      await writeDb(db)
+      return sendWechatPayNotify(res, true)
+    } catch (error) {
+      console.error('wechat refund notify failed', error)
+      await recordNotifyFailure(db, 'refund', error, rawBody)
       return sendWechatPayNotify(res, false, error.message)
     }
   }
@@ -588,7 +1178,12 @@ async function handlePublic(req, res, url) {
     if (!WECHAT_APP_SECRET) return sendError(res, 503, '服务端未配置 WECHAT_APP_SECRET')
     const body = await readBody(req)
     if (!body.code) return sendError(res, 400, '缺少微信登录 code')
-    const session = await requestWechatSession(body.code)
+    let session
+    try {
+      session = await requestWechatSession(body.code)
+    } catch (error) {
+      return sendError(res, 400, error.message || '微信登录失败')
+    }
     const user = upsertWechatUser(db, session)
     addOperationLog(db, 'miniapp', 'wechat_login', 'user', user.id, '用户微信登录')
     await writeDb(db)
@@ -605,52 +1200,132 @@ async function handlePublic(req, res, url) {
     })
   }
 
+  if (req.method === 'GET' && url.pathname === '/api/users/me') {
+    const tokenUser = requireUser(req, res)
+    if (!tokenUser) return true
+    const user = db.users.find(item => item.id === tokenUser.id)
+    if (!user) return sendError(res, 404, '用户不存在')
+    return send(res, 200, {
+      ok: true,
+      data: {
+        id: user.id,
+        nickName: user.nickName || '',
+        avatarUrl: user.avatarUrl || '',
+        phoneMasked: user.phoneNumber ? `${String(user.phoneNumber).slice(0, 3)}****${String(user.phoneNumber).slice(-4)}` : ''
+      }
+    })
+  }
+
+  if (req.method === 'PUT' && url.pathname === '/api/users/me') {
+    const tokenUser = requireUser(req, res)
+    if (!tokenUser) return true
+    const body = await readBody(req)
+    const user = db.users.find(item => item.id === tokenUser.id)
+    if (!user) return sendError(res, 404, '用户不存在')
+    user.nickName = String(body.nickName || user.nickName || '').slice(0, 50)
+    user.avatarUrl = String(body.avatarUrl || user.avatarUrl || '').slice(0, 500)
+    user.updatedAt = nowText()
+    addOperationLog(db, 'miniapp', 'update_user_profile', 'user', user.id, '用户更新资料')
+    await writeDb(db)
+    return send(res, 200, { ok: true, data: { id: user.id, nickName: user.nickName, avatarUrl: user.avatarUrl } })
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/users/me/phone') {
+    const tokenUser = requireUser(req, res)
+    if (!tokenUser) return true
+    if (!WECHAT_APP_SECRET) return sendError(res, 503, '服务端未配置 WECHAT_APP_SECRET')
+    const body = await readBody(req)
+    if (!body.code) return sendError(res, 400, '缺少手机号授权 code')
+    const phoneInfo = await requestWechatPhoneNumber(body.code)
+    const user = db.users.find(item => item.id === tokenUser.id)
+    if (!user) return sendError(res, 404, '用户不存在')
+    user.phoneNumber = phoneInfo.phoneNumber || phoneInfo.purePhoneNumber || ''
+    user.countryCode = phoneInfo.countryCode || ''
+    user.updatedAt = nowText()
+    addOperationLog(db, 'miniapp', 'bind_phone', 'user', user.id, '用户绑定手机号')
+    await writeDb(db)
+    return send(res, 200, { ok: true, data: { phoneMasked: user.phoneNumber ? `${String(user.phoneNumber).slice(0, 3)}****${String(user.phoneNumber).slice(-4)}` : '' } })
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/users/me/avatar') {
+    const tokenUser = requireUser(req, res)
+    if (!tokenUser) return true
+    const body = await readBody(req)
+    const user = db.users.find(item => item.id === tokenUser.id)
+    if (!user) return sendError(res, 404, '用户不存在')
+    const mimeType = String(body.mimeType || 'image/jpeg').toLowerCase()
+    const ext = mimeType.includes('png') ? 'png' : mimeType.includes('webp') ? 'webp' : 'jpg'
+    if (!['jpg', 'png', 'webp'].includes(ext)) return sendError(res, 400, '头像格式仅支持 jpg/png/webp')
+    const rawBase64 = String(body.dataBase64 || '').replace(/^data:image\/\w+;base64,/, '')
+    if (!rawBase64) return sendError(res, 400, '缺少头像文件')
+    const buffer = Buffer.from(rawBase64, 'base64')
+    if (!buffer.length || buffer.length > 2 * 1024 * 1024) return sendError(res, 400, '头像文件大小需小于 2MB')
+    fs.mkdirSync(avatarDir, { recursive: true })
+    const fileName = `${user.id}-${Date.now()}.${ext}`
+    fs.writeFileSync(path.join(avatarDir, fileName), buffer)
+    user.avatarUrl = `/uploads/avatars/${fileName}`
+    user.updatedAt = nowText()
+    addOperationLog(db, 'miniapp', 'update_user_avatar', 'user', user.id, '用户更新头像')
+    await writeDb(db)
+    return send(res, 200, { ok: true, data: { id: user.id, avatarUrl: user.avatarUrl } })
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/products') {
-    return send(res, 200, { ok: true, data: db.products.filter(item => item.status === '上架') })
+    return send(res, 200, { ok: true, data: filterProducts(db, url).map(product => publicProduct(db, product)) })
   }
 
   const productMatch = matchPath(url.pathname, '/api/products/:id')
   if (req.method === 'GET' && productMatch) {
     const product = db.products.find(item => String(item.id) === productMatch.id)
-    return product ? send(res, 200, { ok: true, data: product }) : sendError(res, 404, '商品不存在')
+    if (!product || product.status !== '上架') return sendError(res, 404, '商品不存在')
+    return send(res, 200, { ok: true, data: publicProduct(db, product) })
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/product-filters') {
+    return send(res, 200, { ok: true, data: buildFilterConfig(db) })
   }
 
   if (req.method === 'GET' && url.pathname === '/api/workers') {
-    return send(res, 200, { ok: true, data: db.workers.map(publicWorker) })
+    return send(res, 200, { ok: true, data: filterWorkers(db, url).map(publicWorker) })
   }
 
   const workerMatch = matchPath(url.pathname, '/api/workers/:id')
   if (req.method === 'GET' && workerMatch) {
     const worker = db.workers.find(item => item.id === workerMatch.id)
-    return worker ? send(res, 200, { ok: true, data: publicWorker(worker) }) : sendError(res, 404, '护航人员不存在')
+    return worker && isPublicWorker(worker) ? send(res, 200, { ok: true, data: publicWorker(worker) }) : sendError(res, 404, '护航人员不存在')
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/orders/preview') {
+    const user = requireUser(req, res)
+    if (!user) return true
+    const body = await readBody(req)
+    const result = buildOrderPreview(db, body)
+    if (!result.ok) return sendError(res, result.statusCode || 400, result.message)
+    return send(res, 200, { ok: true, data: result.preview })
   }
 
   if (req.method === 'POST' && url.pathname === '/api/orders') {
     const user = requireUser(req, res)
     if (!user) return true
     const body = await readBody(req)
-    const product = db.products.find(item => String(item.id) === String(body.productId))
-    if (!product || product.status !== '上架') return sendError(res, 400, '商品不可下单')
-
-    const selectedWorker = body.selectedWorkerId
-      ? db.workers.find(item => item.id === body.selectedWorkerId)
-      : null
-    if (selectedWorker && selectedWorker.status !== '可接单' && !body.reserveWorker) {
-      return sendError(res, 400, '该护航人员当前不可即时接单')
-    }
+    const previewResult = buildOrderPreview(db, body)
+    if (!previewResult.ok) return sendError(res, previewResult.statusCode || 400, previewResult.message)
+    if (!previewResult.preview.canPay) return sendError(res, 400, previewResult.preview.selectionNotice || '订单当前不可支付')
+    const { product, selectedWorker, dispatchType, preview } = previewResult
 
     const order = {
       id: nextOrderId(db),
       userId: user.id,
       productId: product.id,
       productName: product.name,
-      amount: product.price,
+      amount: preview.payAmount,
       status: '待支付',
       paymentStatus: '待支付',
-      dispatchType: selectedWorker ? 'selected_worker' : 'platform',
+      dispatchType,
       selectedWorkerId: selectedWorker ? selectedWorker.id : '',
       assignedWorkerId: '',
       contact: body.contact || {},
+      pricing: preview,
       logs: [{ time: nowText(), text: '订单已创建，等待支付' }],
       createdAt: nowText(),
       paidAt: '',
@@ -691,6 +1366,9 @@ async function handlePublic(req, res, url) {
       '已取消': '用户取消订单'
     }
     if (!allowedUserActions[body.status]) return sendError(res, 400, '该状态不支持用户端操作')
+    if (body.status === '已取消' && order.status !== '待支付') return sendError(res, 400, '仅待支付订单可由用户取消')
+    if (body.status === '已完成' && order.status !== '待确认') return sendError(res, 400, '仅待确认订单可确认完成')
+    if (!canTransitionOrder(order, body.status)) return sendError(res, 400, '订单状态流转不合法')
     order.status = body.status
     order.logs.unshift({ time: nowText(), text: body.note || allowedUserActions[body.status] })
     order.updatedAt = nowText()
@@ -709,22 +1387,61 @@ async function handlePublic(req, res, url) {
     if (order.paymentStatus !== '待支付') return sendError(res, 400, '订单当前不可支付')
     const missing = assertWechatPayConfig()
     if (missing.length) return sendError(res, 503, `微信支付未配置：${missing.join('、')}`)
-    const paymentParams = await createWechatPrepay(order, user)
     if (!Array.isArray(db.payments)) db.payments = []
-    db.payments.unshift({
-      id: `PAY${Date.now()}`,
-      orderId: order.id,
-      channel: 'wechat_jsapi',
-      amount: order.amount,
-      status: '待支付',
-      transactionId: '',
-      prepayPackage: paymentParams.package,
-      createdAt: nowText(),
-      paidAt: ''
-    })
+    let payment = db.payments.find(item => item.orderId === order.id && item.status === '待支付')
+    if (payment) {
+      const existingPrepayId = parsePrepayId(payment.prepayPackage)
+      if (existingPrepayId && Number(payment.amount) === Number(order.amount)) {
+        payment.updatedAt = nowText()
+        addOperationLog(db, 'miniapp', 'reuse_payment', 'order', order.id, '用户重复拉起微信支付，复用待支付预支付单')
+        await writeDb(db)
+        return send(res, 200, { ok: true, data: buildClientPaymentParams(existingPrepayId) })
+      }
+    }
+    const paymentParams = await createWechatPrepay(order, user)
+    if (!payment) {
+      payment = {
+        id: `PAY${Date.now()}`,
+        orderId: order.id,
+        channel: 'wechat_jsapi',
+        amount: order.amount,
+        status: '待支付',
+        transactionId: '',
+        prepayPackage: paymentParams.package,
+        createdAt: nowText(),
+        paidAt: ''
+      }
+      db.payments.unshift(payment)
+    } else {
+      payment.prepayPackage = paymentParams.package
+      payment.amount = order.amount
+      payment.updatedAt = nowText()
+    }
     addOperationLog(db, 'miniapp', 'create_payment', 'order', order.id, '用户拉起微信支付')
     await writeDb(db)
     return send(res, 200, { ok: true, data: paymentParams })
+  }
+
+  const paymentSyncMatch = matchPath(url.pathname, '/api/orders/:id/payment/sync')
+  if (req.method === 'POST' && paymentSyncMatch) {
+    const user = requireUser(req, res)
+    if (!user) return true
+    const order = db.orders.find(item => item.id === paymentSyncMatch.id)
+    if (!order) return sendError(res, 404, '订单不存在')
+    if (order.userId !== user.id) return sendError(res, 403, '无权同步该订单')
+    if (order.paymentStatus === '已支付') return send(res, 200, { ok: true, data: orderSnapshot(db, order) })
+    const missing = assertWechatPayConfig()
+    if (missing.length) return sendError(res, 503, `微信支付未配置：${missing.join('、')}`)
+    const trade = await queryWechatOrder(order.id)
+    if (trade.trade_state === 'SUCCESS') {
+      applyPaidOrder(db, trade)
+      await writeDb(db)
+      const syncedOrder = db.orders.find(item => item.id === order.id) || order
+      return send(res, 200, { ok: true, data: orderSnapshot(db, syncedOrder) })
+    }
+    addOperationLog(db, 'miniapp', 'sync_payment_pending', 'order', order.id, `微信查单状态：${trade.trade_state || '-'}`)
+    await writeDb(db)
+    return send(res, 200, { ok: true, data: orderSnapshot(db, order) })
   }
 
   return false
@@ -842,9 +1559,46 @@ async function handleAdmin(req, res, url) {
     })
   }
 
+  if (req.method === 'GET' && url.pathname === '/api/admin/monitoring') {
+    if (!requirePermission(admin, res, 'dashboard:read')) return true
+    return send(res, 200, { ok: true, data: await buildMonitoringSnapshot(db) })
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/admin/products') {
     if (!requirePermission(admin, res, 'products:read')) return true
     return send(res, 200, { ok: true, data: db.products })
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/admin/products') {
+    if (!requirePermission(admin, res, 'products:write')) return true
+    const body = await readBody(req)
+    const name = String(body.name || '').trim()
+    if (!name) return sendError(res, 400, '商品名称不能为空')
+    const product = {
+      id: body.id || Date.now(),
+      name,
+      desc: body.desc || body.serviceScope || '',
+      price: Number(body.price || 0),
+      sales: body.sales || '0',
+      type: body.type || '护航',
+      platform: body.platform || '端游',
+      mode: body.mode || '烽火地带',
+      tags: Array.isArray(body.tags) ? body.tags : [body.platform || '端游', body.type || '护航'].filter(Boolean),
+      image: body.image || '/images/slices/product-stage.png',
+      status: body.status || '下架',
+      serviceScope: body.serviceScope || '',
+      requirement: body.requirement || '',
+      riskRule: body.riskRule || '',
+      refundRule: body.refundRule || '',
+      afterSaleRule: body.afterSaleRule || '',
+      allowWorkerSelection: body.allowWorkerSelection !== false,
+      createdAt: nowText(),
+      updatedAt: nowText()
+    }
+    db.products.unshift(product)
+    addOperationLog(db, admin.username, 'create_product', 'product', String(product.id), `创建商品 ${name}`)
+    await writeDb(db)
+    return send(res, 201, { ok: true, data: product })
   }
 
   if (req.method === 'PUT') {
@@ -854,7 +1608,7 @@ async function handleAdmin(req, res, url) {
       const body = await readBody(req)
       const index = db.products.findIndex(item => String(item.id) === productMatch.id)
       if (index < 0) return sendError(res, 404, '商品不存在')
-      db.products[index] = { ...db.products[index], ...body, id: db.products[index].id }
+      db.products[index] = { ...db.products[index], ...body, id: db.products[index].id, updatedAt: nowText() }
       addOperationLog(db, admin.username, 'update_product', 'product', productMatch.id, '更新商品信息')
       await writeDb(db)
       return send(res, 200, { ok: true, data: db.products[index] })
@@ -866,6 +1620,39 @@ async function handleAdmin(req, res, url) {
     return send(res, 200, { ok: true, data: db.workers })
   }
 
+  if (req.method === 'POST' && url.pathname === '/api/admin/workers') {
+    if (!requirePermission(admin, res, 'workers:write')) return true
+    const body = await readBody(req)
+    const codeName = String(body.codeName || '').trim()
+    if (!codeName) return sendError(res, 400, '打手代号不能为空')
+    const worker = {
+      id: body.id || `worker_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      codeName,
+      level: body.level || 'A级',
+      status: body.status || '可预约',
+      frontVisible: body.frontVisible !== false,
+      canBeSelected: body.canBeSelected === true,
+      platforms: Array.isArray(body.platforms) ? body.platforms : ['端游'],
+      maps: Array.isArray(body.maps) ? body.maps : ['全地图'],
+      serviceTypes: Array.isArray(body.serviceTypes) ? body.serviceTypes : ['护航'],
+      difficulties: Array.isArray(body.difficulties) ? body.difficulties : ['普通'],
+      tags: Array.isArray(body.tags) ? body.tags : [],
+      intro: body.intro || '',
+      bio: body.bio || body.intro || '',
+      role: body.role || '',
+      hourPrice: Number(body.hourPrice || 0),
+      rating: body.rating || '5.0',
+      servedCount: Number(body.servedCount || 0),
+      internalRemark: body.internalRemark || '',
+      createdAt: nowText(),
+      updatedAt: nowText()
+    }
+    db.workers.unshift(worker)
+    addOperationLog(db, admin.username, 'create_worker', 'worker', worker.id, `创建服务人员 ${codeName}`)
+    await writeDb(db)
+    return send(res, 201, { ok: true, data: worker })
+  }
+
   if (req.method === 'PUT') {
     const workerMatch = matchPath(url.pathname, '/api/admin/workers/:id')
     if (workerMatch) {
@@ -873,7 +1660,7 @@ async function handleAdmin(req, res, url) {
       const body = await readBody(req)
       const index = db.workers.findIndex(item => item.id === workerMatch.id)
       if (index < 0) return sendError(res, 404, '服务人员不存在')
-      db.workers[index] = { ...db.workers[index], ...body, id: db.workers[index].id }
+      db.workers[index] = { ...db.workers[index], ...body, id: db.workers[index].id, updatedAt: nowText() }
       addOperationLog(db, admin.username, 'update_worker', 'worker', workerMatch.id, '更新服务人员信息')
       await writeDb(db)
       return send(res, 200, { ok: true, data: db.workers[index] })
@@ -922,6 +1709,8 @@ async function handleAdmin(req, res, url) {
     const worker = db.workers.find(item => item.id === body.workerId)
     if (!order) return sendError(res, 404, '订单不存在')
     if (!worker) return sendError(res, 404, '服务人员不存在')
+    if (order.paymentStatus !== '已支付') return sendError(res, 400, '订单未支付，不能派单')
+    if (!['待派单', '派单中', '已接单'].includes(order.status)) return sendError(res, 400, '当前订单状态不可派单')
     order.assignedWorkerId = worker.id
     order.status = '已接单'
     order.logs.unshift({ time: nowText(), text: `后台派单给 ${worker.codeName}` })
@@ -939,6 +1728,7 @@ async function handleAdmin(req, res, url) {
     if (!order) return sendError(res, 404, '订单不存在')
     const allowed = ['待支付', '待派单', '派单中', '已接单', '服务中', '待确认', '已完成', '售后中', '已取消']
     if (!allowed.includes(body.status)) return sendError(res, 400, '订单状态不合法')
+    if (!canTransitionOrder(order, body.status)) return sendError(res, 400, `订单不能从 ${order.status} 流转到 ${body.status}`)
     order.status = body.status
     order.logs.unshift({ time: nowText(), text: body.note || `后台更新状态为 ${body.status}` })
     order.updatedAt = nowText()
@@ -983,18 +1773,30 @@ async function handleAdmin(req, res, url) {
       }
       return send(res, 200, { ok: true, data: payment })
     }
+    const missing = assertWechatRefundConfig()
+    if (missing.length) return sendError(res, 503, `微信退款未配置：${missing.join('、')}`)
+    if (!payment.transactionId) return sendError(res, 400, '支付单缺少微信交易号，不能发起官方退款')
+    const wechatRefund = await createWechatRefund(payment, requestedAmount, reason)
 
     payment.status = '退款中'
     payment.refund = {
-      status: '待处理',
+      status: wechatRefund.status === 'SUCCESS' ? '已完成' : '处理中',
       amount: requestedAmount,
       reason,
+      outRefundNo: wechatRefund.outRefundNo,
+      refundId: wechatRefund.refundId,
+      wechatStatus: wechatRefund.status,
       requestedBy: admin.username,
       requestedAt: nowText(),
       timeline: []
     }
-    addRefundTimeline(payment, 'request_refund', admin.username, `提交退款受理，金额 ${requestedAmount}`)
+    addRefundTimeline(payment, 'request_refund', admin.username, `已向微信提交退款，金额 ${requestedAmount}，退款单号 ${wechatRefund.outRefundNo}`)
     payment.refundAt = nowText()
+    if (wechatRefund.status === 'SUCCESS') {
+      payment.refundedAt = nowText()
+      payment.refund.completedBy = 'wechat_refund'
+      payment.refund.completedAt = payment.refundedAt
+    }
     payment.updatedAt = nowText()
     addOperationLog(
       db,
@@ -1138,7 +1940,8 @@ async function handleAdmin(req, res, url) {
 
 async function router(req, res) {
   const url = parseUrl(req)
-  if (req.method === 'OPTIONS') return send(res, 204, {})
+  if (req.method === 'OPTIONS') return send(req, res, 204, {})
+  if (isRateLimited(req)) return send(req, res, 429, { ok: false, message: '请求过于频繁，请稍后再试' })
   if (url.pathname.startsWith('/admin')) return serveAdmin(req, res, url.pathname)
 
   try {
@@ -1195,6 +1998,12 @@ function tryListen(listenPort, hostIndex = 0, portIndex = 0) {
     console.log(`Delta service API running at http://${host}:${currentPort}`)
     console.log(`Admin console running at http://${host}:${currentPort}/admin`)
   })
+  return server
 }
 
-tryListen(port)
+if (require.main === module && process.env.SUPPRESS_AUTOLISTEN !== '1') {
+  assertProductionConfig()
+  tryListen(port)
+}
+
+module.exports = { router, tryListen, createApp: () => http.createServer(router) }

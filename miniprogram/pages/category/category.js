@@ -1,4 +1,4 @@
-const { fetchWorkers, getFilterConfig } = require('../../utils/api')
+const { fetchWorkers, getFilterConfig, fetchFilterConfig } = require('../../utils/api')
 const { applySafeArea } = require('../../utils/safe')
 const { enableShareMenu, buildShare, buildTimelineShare } = require('../../utils/share')
 const {
@@ -35,10 +35,32 @@ Page({
   onLoad() {
     applySafeArea(this)
     enableShareMenu()
-    this.loadRemoteWorkers()
+    this.loadFiltersAndWorkers()
+  },
+  loadFiltersAndWorkers() {
+    fetchFilterConfig()
+      .then(config => {
+        this.setData({
+          statuses: config.workerStatuses || workerStatuses,
+          platforms: config.platforms || platforms,
+          maps: config.workerMaps || workerMaps,
+          difficulties: config.workerDifficulties || workerDifficulties,
+          sortOptions: config.workerSortOptions || workerSortOptions
+        })
+      })
+      .catch(() => {})
+      .finally(() => this.loadRemoteWorkers())
   },
   loadRemoteWorkers() {
-    fetchWorkers()
+    const params = {
+      status: this.data.activeStatus,
+      platform: this.data.activePlatform,
+      map: this.data.activeMap,
+      difficulty: this.data.activeDifficulty,
+      sort: this.data.activeSort,
+      keyword: this.data.keyword
+    }
+    fetchWorkers(params)
       .then(remoteWorkers => {
         this.setData({ workers: remoteWorkers }, this.filter)
       })
@@ -59,19 +81,19 @@ Page({
     this.setData({ keyword: e.detail.value }, this.filter)
   },
   setStatus(e) {
-    this.setData({ activeStatus: e.currentTarget.dataset.value }, this.filter)
+    this.setData({ activeStatus: e.currentTarget.dataset.value }, () => this.loadRemoteWorkers())
   },
   setPlatform(e) {
-    this.setData({ activePlatform: e.currentTarget.dataset.value }, this.filter)
+    this.setData({ activePlatform: e.currentTarget.dataset.value }, () => this.loadRemoteWorkers())
   },
   setMap(e) {
-    this.setData({ activeMap: e.currentTarget.dataset.value }, this.filter)
+    this.setData({ activeMap: e.currentTarget.dataset.value }, () => this.loadRemoteWorkers())
   },
   setDifficulty(e) {
-    this.setData({ activeDifficulty: e.currentTarget.dataset.value }, this.filter)
+    this.setData({ activeDifficulty: e.currentTarget.dataset.value }, () => this.loadRemoteWorkers())
   },
   setSort(e) {
-    this.setData({ activeSort: e.currentTarget.dataset.value }, this.filter)
+    this.setData({ activeSort: e.currentTarget.dataset.value }, () => this.loadRemoteWorkers())
   },
   filter() {
     const {
@@ -130,7 +152,7 @@ Page({
       activeDifficulty: '全部',
       activeSort: '推荐',
       keyword: ''
-    }, this.filter)
+    }, () => this.loadRemoteWorkers())
   },
   onShareAppMessage() {
     return buildShare({

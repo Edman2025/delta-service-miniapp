@@ -13,7 +13,7 @@ Page({
         tag: '快速派单中',
         title: '准备接单',
         subTitle: '/ Delta Service',
-        action: '立即匹配',
+        action: '快速派单中',
         image: '/images/slices/banner-hero.png'
       },
       {
@@ -31,6 +31,16 @@ Page({
       { name: '保险箱', icon: '/images/slices/icon-safe.png' },
       { name: '任务代打', icon: '/images/slices/icon-task.png' },
       { name: '陪玩指导', icon: '/images/slices/icon-coach.png' }
+    ],
+    opsMenus: [
+      { name: '护航商城', desc: '挑选在线队员', icon: '◎', action: 'workers' },
+      { name: '精彩视频', desc: '高光与教学', icon: '▶', action: 'videos' },
+      { name: '发布高光', desc: '相册上传', icon: '拍', action: 'postVideo' },
+      { name: '我的收藏', desc: '常用护航', icon: '♡', action: 'favorites' },
+      { name: '优惠券', desc: '新人福利', icon: '券', action: 'coupons' },
+      { name: '护航入驻', desc: '资料考核', icon: '＋', action: 'join' },
+      { name: '售后中心', desc: '补时补单', icon: '盾', action: 'afterSale' },
+      { name: '服务规则', desc: '红线说明', icon: '规', action: 'rules' }
     ],
     guarantees: [
       { title: '纯绿队伍', desc: '人工筛选', icon: '/images/slices/icon-shield.png' },
@@ -69,6 +79,14 @@ Page({
   },
   goWorker(e) {
     wx.navigateTo({ url: `/pages/worker-detail/worker-detail?id=${e.currentTarget.dataset.id}` })
+  },
+  tapOps(e) {
+    const action = e.currentTarget.dataset.action
+    if (action === 'workers') {
+      wx.switchTab({ url: '/pages/category/category' })
+      return
+    }
+    wx.navigateTo({ url: `/pages/feature/feature?type=${action}` })
   },
   tapBanner(e) {
     const type = e.currentTarget.dataset.type || ''

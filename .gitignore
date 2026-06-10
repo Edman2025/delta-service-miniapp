@@ -1,4 +1,15 @@
 server/data/db.json
 node_modules/
+tests/node_modules/
+tests/coverage/
+tests/playwright-report/
+tests/test-results/
+tests/ui-screenshots/
+tests/ui-fidelity-report.json
 .DS_Store
 .playwright-mcp/
+preview-*.png
+experience-*-qrcode.png
+preview-info.json
+upload-info.json
+wechat-*.png

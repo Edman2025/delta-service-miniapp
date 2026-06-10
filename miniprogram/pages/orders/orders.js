@@ -1,7 +1,8 @@
-const { fetchOrders, getOrderStatuses, updateOrderStatus } = require('../../utils/api')
+const { fetchOrders, getOrderStatuses, updateOrderStatus, preparePayment, syncOrderPayment } = require('../../utils/api')
 const { getOrderListActions } = require('../../utils/rules')
 const { applySafeArea } = require('../../utils/safe')
 const { enableShareMenu, buildShare, buildTimelineShare } = require('../../utils/share')
+const { handleAuthExpired } = require('../../utils/auth-state')
 
 const orderStatuses = getOrderStatuses()
 
@@ -47,6 +48,13 @@ Page({
       })
       .catch(error => {
         this.setData({ loading: false, tabs: this.buildTabs([]), orders: [], filtered: [] })
+        if (error && error.statusCode === 401) {
+          handleAuthExpired({
+            content: '请先登录后查看订单',
+            onRetry: () => this.refreshOrders()
+          })
+          return
+        }
         wx.showToast({ title: error.message || '订单加载失败', icon: 'none' })
       })
   },
@@ -84,10 +92,52 @@ Page({
       return
     }
     if (action === '去支付') {
-      wx.showToast({ title: '请进入详情继续支付', icon: 'none' })
+      this.payOrder(e.currentTarget.dataset.id)
       return
     }
     wx.showToast({ title: action, icon: 'none' })
+  },
+  payOrder(id) {
+    const order = this.data.orders.find(item => String(item.id) === String(id))
+      || this.data.filtered.find(item => String(item.id) === String(id))
+    if (!order) {
+      wx.showToast({ title: '订单不存在，请刷新后重试', icon: 'none' })
+      return
+    }
+    wx.showLoading({ title: '拉起微信支付' })
+    preparePayment(order.id)
+      .then(paymentParams => {
+        wx.hideLoading()
+        wx.requestPayment({
+          ...paymentParams,
+          success: () => {
+            wx.showLoading({ title: '确认支付' })
+            syncOrderPayment(order.id)
+              .catch(() => null)
+              .then(() => {
+                wx.hideLoading()
+                this.refreshOrders()
+                wx.navigateTo({ url: `/pages/pay-result/pay-result?id=${order.productId || ''}&orderId=${order.id}&workerId=${order.selectedWorker ? order.selectedWorker.id : ''}&status=success` })
+              })
+          },
+          fail: error => {
+            const status = error.errMsg && error.errMsg.includes('cancel') ? 'cancel' : 'fail'
+            wx.navigateTo({ url: `/pages/pay-result/pay-result?id=${order.productId || ''}&orderId=${order.id}&workerId=${order.selectedWorker ? order.selectedWorker.id : ''}&status=${status}` })
+          }
+        })
+      })
+      .catch(error => {
+        wx.hideLoading()
+        if (error && error.statusCode === 401) {
+          handleAuthExpired({
+            content: '微信登录已过期，请重新登录后再支付',
+            confirmText: '重新登录',
+            onRetry: () => this.payOrder(id)
+          })
+          return
+        }
+        wx.showToast({ title: error.message || '支付发起失败', icon: 'none' })
+      })
   },
   goDetail(e) {
     wx.navigateTo({ url: `/pages/order-detail/order-detail?id=${e.currentTarget.dataset.id}` })
@@ -105,6 +155,13 @@ Page({
       })
       .catch(error => {
         wx.hideLoading()
+        if (error && error.statusCode === 401) {
+          handleAuthExpired({
+            content: '请先登录后操作订单',
+            onRetry: () => this.updateStatus(id, status, successText)
+          })
+          return
+        }
         wx.showToast({ title: error.message || '操作失败', icon: 'none' })
       })
   },

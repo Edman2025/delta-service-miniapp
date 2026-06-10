@@ -9,6 +9,14 @@
     </view>
   </view>
 
+  <view class="orders-head panel">
+    <view>
+      <view class="orders-title">订单中心</view>
+      <view class="muted">查看进度、联系护航、确认完成、申请售后</view>
+    </view>
+    <view class="orders-radar">▣</view>
+  </view>
+
   <scroll-view scroll-x class="order-tabs">
     <view class="tab {{active === item.name ? 'active' : ''}}" wx:for="{{tabs}}" wx:key="name" data-value="{{item.name}}" bindtap="setTab">
       <text>{{item.name}}</text>

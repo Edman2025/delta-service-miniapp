@@ -10,19 +10,20 @@
     "pages/pay-result/pay-result",
     "pages/orders/orders",
     "pages/order-detail/order-detail",
+    "pages/feature/feature",
     "pages/mine/mine"
   ],
   "window": {
     "navigationBarTitleText": "三角洲行动服务站",
     "navigationStyle": "custom",
-    "backgroundColor": "#0E1311",
+    "backgroundColor": "#060706",
     "backgroundTextStyle": "light"
   },
   "tabBar": {
     "custom": false,
-    "color": "#8E9B94",
-    "selectedColor": "#35D0A5",
-    "backgroundColor": "#111815",
+    "color": "#A3A997",
+    "selectedColor": "#B9F56D",
+    "backgroundColor": "#11130F",
     "borderStyle": "black",
     "list": [
       {

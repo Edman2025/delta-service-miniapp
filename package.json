@@ -1,6 +1,6 @@
 {
   "name": "delta-service-miniapp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "dev:server": "node server/src/server.js",
@@ -8,6 +8,7 @@
     "check": "node --check server/src/server.js && node --check server/src/store.js && node --check server/src/seed.js && node --check server/admin/app.js",
     "deploy:server": "scripts/deploy-server.sh",
     "backup:data": "scripts/backup-data.sh",
+    "ops:install": "scripts/install-ops.sh",
     "migrate:postgres": "node scripts/migrate-json-to-postgres.js",
     "db:migrate": "node scripts/apply-migrations.js"
   },
